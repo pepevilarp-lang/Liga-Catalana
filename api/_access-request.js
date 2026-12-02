@@ -84,10 +84,10 @@ async function captainPidsOf(cdb) {
 const normWords = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').split(/\s+/).filter(w => w.length > 1);
 const normLic = s => String(s || '').replace(/[^0-9a-z]/gi, '').replace(/^0+/, '').toUpperCase();
 // Coincidencia fiable = misma licencia federativa y mismo nombre y apellido. Devuelve { status, ... }
-async function verifyPlayer(cdb, first, last, lic) {
-  const F = normWords(first), L = normWords(last), Lc = normLic(lic);
+async function verifyPlayer(cdb, first, last, lic, confirmPid, dob) {
+  const F = normWords(first), L = normWords(last), Lc = normLic(lic), Dh = dob ? require('./_auth.js').dobHash(dob) : '';
   if (!F.length || !L.length) return { status: 'datos' };
-  const { teams } = await seasonsOf(cdb), byPid = new Map();
+  const { meta, teams } = await seasonsOf(cdb), byPid = new Map(), open = meta.openClaims === true;
   teams.forEach(({ t, sid, S }) => (S && S.players || []).filter(p => p.active !== false).forEach(p => {
     const m = byPid.get(p.id) || { pid: p.id, name: p.name, full: p.full || p.name, lic: p.lic || '', teams: [] };
     m.teams.push({ id: t.id, name: t.name, season: sid, official: officialOf(S).includes(p.id) }); if (!m.lic && p.lic) m.lic = p.lic; byPid.set(p.id, m); }));
@@ -99,7 +99,19 @@ async function verifyPlayer(cdb, first, last, lic) {
     if (byLic.length) return { status: 'nombre' };          // la licencia existe pero el nombre no coincide: no se vincula
   }
   const byName = all.filter(nameOk);
-  if (byName.length) return { status: Lc ? 'licencia' : 'pedir-licencia', candidates: byName.map(m => ({ pid: m.pid, name: m.name, teams: m.teams.map(x => ({ id: x.id, name: x.name, season: x.season })), hasLic: !!m.lic })) };
+  // Nombre, apellidos y fecha de nacimiento (la de la ficha de la FCT, guardada solo como huella en private/dob):
+  // si coinciden con un único jugador se le propone «¿Eres …?» y, al confirmarlo, queda vinculado
+  if (Dh && byName.length) {
+    const dobs = (await cdb.doc('private/dob').get()).data() || {}, hit = byName.filter(m => dobs[m.pid] && dobs[m.pid] === Dh);
+    const pub = m => ({ pid: m.pid, name: m.name, teams: m.teams.map(x => ({ id: x.id, name: x.name, season: x.season })), hasLic: !!m.lic });
+    if (hit.length === 1) return confirmPid === hit[0].pid ? { status: 'ok', m: hit[0], via: 'nacimiento' } : { status: 'confirmar', candidates: [pub(hit[0])] };
+    if (!hit.length && byName.some(m => dobs[m.pid])) return { status: 'fecha', candidates: byName.map(pub) };
+  }
+  // Con un único jugador que coincide en nombre y apellidos, basta con que la persona confirme «Sí, soy yo» (sin licencia).
+  // Solo durante un periodo de alta abierto por el club (meta/app.openClaims, lo activa un administrador).
+  // Cada vínculo por nombre se avisa por correo a capitanes y gestión.
+  if (open && confirmPid && byName.length === 1 && byName[0].pid === confirmPid) return { status: 'ok', m: byName[0], via: 'nombre' };
+  if (byName.length) return { status: Lc ? 'licencia' : 'pedir-licencia', confirm: open && byName.length === 1, candidates: byName.map(m => ({ pid: m.pid, name: m.name, teams: m.teams.map(x => ({ id: x.id, name: x.name, season: x.season })), hasLic: !!m.lic })) };
   return { status: 'no' };
 }
 // Clubes con el registro de jugadores activado (el orden de incorporación lo exige)
@@ -107,6 +119,17 @@ async function activeClubs(db) {
   const out = [];
   (await db.collection('clubs').get()).forEach(d => { const x = d.data() || {}; if (x.activation && x.activation.at) out.push({ id: d.id, name: x.name || '' }); });
   return out;
+}
+// Aviso a capitanes y gestión: alguien se ha ligado a una ficha solo con nombre y apellidos. Si no es esa persona,
+// lo deshacen en Gestión deportiva → Usuarios (o en Gestión → Plantilla, «Liberar»).
+async function notifyNameLink(db, cdb, m, email) {
+  const mail = require('./_mail.js'); if (!mail.via()) return;
+  const t = m.teams[0] || {}, { to } = await recipients(db, { role: 'jugador', season: t.season }, cdb); if (!to.length) return;
+  const app = (process.env.APP_URL || 'https://lliga.vercel.app') + '/#club-usuarios', esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const line = `${m.name} (${m.teams.map(x => x.name).join(', ')}) ha entrado en la app con la cuenta ${email}, confirmando su nombre y apellidos.`;
+  await mail.sendMail({ to: to.slice(0, 10), subject: `Nuevo jugador en la app: ${m.name}`,
+    text: `${line}\n\nSi no es esta persona, quítale el acceso en Gestión deportiva → Usuarios: ${app}`,
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#13261F;max-width:600px"><p>${esc(line)}</p><p>Si no es esta persona, quítale el acceso en <a href="${esc(app)}" style="color:#94722A">Gestión deportiva → Usuarios</a>.</p></div>` });
 }
 // Busca al jugador en las plantillas oficiales de todos los clubes activados. Vincula solo con coincidencia fiable
 // (nombre + licencia); una misma persona puede quedar vinculada en varios clubes con la misma cuenta.
@@ -118,12 +141,16 @@ async function linkPlayer(A, db, user, body) {
   const n = att.day === day ? att.n || 0 : 0; if (n >= 10) return { status: 'limite' };
   await aref.set({ day, n: n + 1, at: Date.now() });
   const found = [];
-  for (const c of clubs) { const cdb = await clubDbFor(db, c.id); found.push({ c, cdb, v: await verifyPlayer(cdb, body.first, body.last, body.licence) }); }
+  const confirmPid = /^[\w-]{1,60}$/.test(String(body.confirm || '')) ? String(body.confirm) : '', confirmClub = String(body.confirmClub || '');
+  for (const c of clubs) { const cdb = await clubDbFor(db, c.id); found.push({ c, cdb, v: await verifyPlayer(cdb, body.first, body.last, body.licence, !confirmClub || confirmClub === c.id ? confirmPid : '', /^\d{4}-\d{2}-\d{2}$/.test(String(body.dob || '')) ? body.dob : '') }); }
   const oks = found.filter(x => x.v.status === 'ok');
   if (!oks.length) {
     if (found.some(x => x.v.status === 'nombre')) return { status: 'nombre' };
-    const cands = found.flatMap(x => (x.v.candidates || []).map(k => ({ ...k, club: x.c.id, clubName: x.cdb.cfg.name })));
-    if (cands.length) return { status: body.licence ? 'licencia' : 'pedir-licencia', candidates: cands };
+    const conf = found.filter(x => x.v.status === 'confirmar'), tag = x => k => ({ ...k, club: x.c.id, clubName: x.cdb.cfg.name });
+    if (conf.length === 1) return { status: 'confirmar', candidates: conf[0].v.candidates.map(tag(conf[0])) };
+    if (!conf.length && found.some(x => x.v.status === 'fecha')) return { status: 'fecha', candidates: found.flatMap(x => (x.v.candidates || []).map(tag(x))) };
+    const cands = found.flatMap(x => (x.v.candidates || []).map(k => ({ ...k, club: x.c.id, clubName: x.cdb.cfg.name, confirm: !!x.v.confirm })));
+    if (cands.length) return { status: body.licence ? 'licencia' : 'pedir-licencia', candidates: cands, confirm: cands.length === 1 && cands[0].confirm };
     return { status: 'no' };
   }
   const linked = [];
@@ -132,21 +159,25 @@ async function linkPlayer(A, db, user, body) {
     if (cl.exists && cl.data().uid !== user.uid) { if (oks.length === 1) return { status: 'ocupada', name: m.name }; continue; }
     const mref = db.doc('clubs/' + c.id + '/members/' + user.uid), mem = await mref.get(), cur = mem.exists ? mem.data() : {};
     if (cur.status === 'inactivo') { if (oks.length === 1) return { status: 'desactivado' }; continue; }
+    // Esta cuenta ya está ligada a otro jugador de este club: no se cambia (se perdería su ficha, su capitanía…)
+    if (cur.pid && cur.pid !== m.pid) { if (oks.length === 1) return { status: 'otra-ficha', name: m.name }; continue; }
     const at = Date.now(), b = db.batch();
-    b.set(cref, { uid: user.uid, email, at, via: 'licencia' });
+    const via = v.via || 'licencia';
+    b.set(cref, { uid: user.uid, email, at, via });
     if (!cdb.P('claims').startsWith('clubs/')) b.set(db.doc('users/' + user.uid), { pid: m.pid, email });
     b.set(db.doc('accounts/' + user.uid), { clubs: { [c.id]: true } }, { merge: true });
-    b.set(mref, { ...cur, uid: user.uid, pid: m.pid, email, roles: [...new Set([...(cur.roles || []), 'jugador'])], status: 'activo', at: cur.at || at, verifiedBy: 'licencia' }, { merge: true });
+    b.set(mref, { ...cur, uid: user.uid, pid: m.pid, email, roles: [...new Set([...(cur.roles || []), 'jugador'])], status: 'activo', at: cur.at || at, verifiedBy: via }, { merge: true });
     // Capitán oficial: se le asigna el rol de capitán de ese equipo al verificar su identidad
     const capTeams = m.teams.filter(x => x.official);
     for (const x of capTeams) { const S = (await cdb.doc('seasons/' + x.season).get()).data() || {};
       if (!(S.captains || []).includes(m.pid)) b.update(cdb.doc('seasons/' + x.season), { captains: [...(S.captains || []), m.pid] }); }
     await b.commit();
     const audit = (action, data) => db.doc('clubs/' + c.id + '/audit/' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex')).set({ action, data, by: user.uid, byEmail: email, at: Date.now(), via: 'servidor' }).catch(() => {});
-    await audit('jugador-verificado', { pid: m.pid, team: m.teams[0] && m.teams[0].id });
+    await audit('jugador-verificado', { pid: m.pid, team: m.teams[0] && m.teams[0].id, via });
     if (capTeams.length) { const pids = await captainPidsOf(cdb); await cdb.doc('meta/app').set({ captainPids: pids }, { merge: true });
       for (const x of capTeams) await audit('capitan-oficial-asignado', { pid: m.pid, team: x.id }); }
     linked.push({ club: c.id, clubName: cdb.cfg.name, pid: m.pid, name: m.name, teams: m.teams.map(x => x.id), captain: capTeams.map(x => x.id) });
+    if (via === 'nombre') await notifyNameLink(db, cdb, m, email).catch(() => {});
   }
   if (!linked.length) return { status: 'ocupada', name: oks[0].v.m.name };
   return { status: 'vinculado', ...linked[0], clubs: linked };

@@ -11,13 +11,14 @@ const { getAdmin, needTeam, clubDbFor, sendErr } = require('./_auth.js');
 const FCT_API = 'https://portal.fctennis.cat/app/api/calendario.do';
 // Petición al portal de la FCT con las mismas cabeceras que su web (sin ellas responde 403 a los servidores).
 // Si falla por un error pasajero (403, 429 o 5xx), lo vuelve a intentar una vez.
-async function fctPost(accion, data) {
+async function fctPost(accion, data, ep) {
   const opts = { method: 'POST', body: JSON.stringify({ accion, data }), headers: {
     'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json, text/plain, */*', 'Accept-Language': 'ca,es;q=0.9',
     Origin: 'https://portal.fctennis.cat', Referer: 'https://portal.fctennis.cat/app/torneos/',
     'User-Agent': 'Mozilla/5.0 (compatible; LligaCatalana/1.0; +https://lliga.vercel.app)' } };
-  let r = await fetch(FCT_API, opts);
-  if (r.status === 403 || r.status === 429 || r.status >= 500) { await new Promise(ok => setTimeout(ok, 1200)); r = await fetch(FCT_API, opts); }
+  const url = ep ? FCT_API.replace('calendario.do', ep) : FCT_API;
+  let r = await fetch(url, opts);
+  if (r.status === 403 || r.status === 429 || r.status >= 500) { await new Promise(ok => setTimeout(ok, 1200)); r = await fetch(url, opts); }
   if (!r.ok) throw new Error('FCT respondió ' + r.status + (r.status === 403 ? ' (acceso denegado)' : ''));
   return r.json();
 }
@@ -58,16 +59,18 @@ function shortOf(full) {
 // actualiza licencia, categoría y puntos de los que reconoce, y añade nuevos si la plantilla vino de la FCT.
 function syncRoster(S, list) {
   S.players = Array.isArray(S.players) ? S.players : []; S.comp = S.comp || {};
-  const out = { added: 0, updated: 0 };
+  const out = { added: 0, updated: 0, dobs: {} };
   const fromFct = !S.players.length || S.comp.fctRoster === true;
   list.slice().sort((a, b) => (+a.posicion || 99) - (+b.posicion || 99)).forEach((x, i) => {
     const full = titleCase(x.nombreCompleto || ''); if (!full) return;
     const cat = String(x.codigoCategoriaNombre || '').trim(), pts = +x.puntos || 0, order = +x.posicion || i + 1;
     let p = matchPlayer(S, x.licencia, full);
+    if (p && x.fechaNacimiento) out.dobs[p.id] = String(x.fechaNacimiento);
     if (p) { const before = JSON.stringify(p); if (x.licencia) p.lic = String(x.licencia); if (cat) p.cat = cat; p.pts = pts; if (fromFct) p.order = order; if (JSON.stringify(p) !== before) out.updated++; return; }
     if (!fromFct) return;
     const name = shortOf(full); let id = slug(name) || 'jugador'; while (S.players.some(q => q.id === id)) id += '-2';
     S.players.push({ id, name, full, cat, pts, order, lic: x.licencia ? String(x.licencia) : '', captain: false, active: x.activa !== false, src: 'fct' });
+    if (x.fechaNacimiento) out.dobs[id] = String(x.fechaNacimiento);
     out.added++;
   });
   if (out.added) S.comp.fctRoster = true;
@@ -111,6 +114,8 @@ function rubberFromFct(e, poloCode, isD, S) {
   for (let i = 1; i <= 3; i++) { const a = e['r' + i], b = e['c' + i]; if (a == null || b == null || (+a === 0 && +b === 0)) continue; sets.push(poloIs1 ? `${a}-${b}` : `${b}-${a}`); }
   const poloWins = e.ganador ? ((e.ganador === 'jugador') === poloIs1) : null;
   const rivalNames = theirs ? (isD ? [theirs.jugador1, theirs.jugador2] : [theirs]).filter(Boolean).map(x => titleCase(x.nombreCuadro)) : [];
+  // Sin jugador rival y sin marcador: el rival no presentó jugador y la FCT no lo cuenta en el resultado (p. ej. 2-0 con un solo individual jugado)
+  if (!sets.length && !rivalNames.length) return { polo: pls.map(pl => pidForFct(S, pl)).filter(Boolean), score: '', res: null, note: 'Sin rival', wo: false, rival: '' };
   const wo = !sets.length && poloWins != null;
   return { polo: pls.map(pl => pidForFct(S, pl)).filter(Boolean), score: sets.join(' '), res: wo ? (poloWins ? 'W' : 'L') : null, note: wo ? 'W.O.' : '', wo, rival: rivalNames.join(' / ') };
 }
@@ -147,11 +152,13 @@ function teamFor(S, code, name, added, poloCode) {
   const a = toks(name); let best = null, bs = 0;
   S.teams.forEach(x => { if (x.id === POLO || (x.fct && +x.fct !== +code)) return; const b = new Set([...toks(x.name), ...toks(x.short)]); const hit = a.filter(w => b.has(w)).length; const sc = hit / Math.max(a.length, 1); if (sc > bs) { bs = sc; best = x; } });
   if (best && bs >= 0.5) { best.fct = code; return best.id; }
-  // Equipo nuevo: «Mas-Ram, CE» → «CE Mas-Ram»
-  const [base, pre] = String(name).split(/,\s*/); const full = pre ? `${pre} ${base}` : base;
-  let id = slug(base) || 'equipo'; while (S.teams.some(x => x.id === id)) id += '-2';
-  S.teams.push({ id, name: full.trim(), short: base.trim(), abbr: toks(base).map(w => w[0]).join('').toUpperCase().slice(0, 4) || base.slice(0, 3).toUpperCase(), fct: code });
-  added.push(full.trim());
+  // Equipo nuevo: «Mas-Ram, CE» → «CE Mas-Ram»; «Sant Cugat,C T N - A» → «CTN Sant Cugat A» (corto: «Sant Cugat A»)
+  const lm = /\s*-\s*([A-Z])\s*$/.exec(String(name)), L = lm ? lm[1] : '', raw = lm ? String(name).slice(0, lm.index) : String(name);
+  const [b0, p0] = raw.split(/,\s*/), base = b0.trim(), pre = String(p0 || '').trim().replace(/\b([A-Z])\s+(?=[A-Z]\b)/g, '$1');
+  const full = [pre, base, L].filter(Boolean).join(' '), short = [base, L].filter(Boolean).join(' ');
+  let id = slug(short) || 'equipo'; while (S.teams.some(x => x.id === id)) id += '-2';
+  S.teams.push({ id, name: full, short, abbr: (toks(base).map(w => w[0]).join('').toUpperCase().slice(0, 3) || base.slice(0, 3).toUpperCase()) + L, fct: code });
+  added.push(full);
   return id;
 }
 
@@ -166,6 +173,9 @@ function syncSeason(S, partidos, poloCode) {
     const locName = (+p.codigoEquipo === +locCode ? p.equipo : p.contrario)?.nombreCuadro || '';
     const visName = (+p.codigoEquipo === +locCode ? p.contrario : p.equipo)?.nombreCuadro || '';
     const home = teamFor(S, locCode, locName, out.newTeams, poloCode), away = teamFor(S, visCode, visName, out.newTeams, poloCode);
+    // Club de la FCT de cada equipo (para su dirección: «Cómo llegar»)
+    [[home, +p.codigoEquipo === +locCode ? p.equipo : p.contrario], [away, +p.codigoEquipo === +locCode ? p.contrario : p.equipo]].forEach(([id, e]) => {
+      const c = +((e || {}).codigoClub || 0), t = S.teams.find(x => x.id === id); if (c && t && t.fctClub !== c) t.fctClub = c; });
     const date = ymd(p.fecha), time = /^\d{1,2}:\d{2}$/.test(p.hora || '') ? p.hora.padStart(5, '0') : '15:00';
     let f = S.fixtures.find(x => +x.j === j && ((x.home === home && x.away === away) || (x.home === away && x.away === home)));
     if (!f) { if (!date) continue; f = { j, date, time, home, away, hs: null, as: null, status: null }; S.fixtures.push(f); out.created++; }
@@ -208,9 +218,32 @@ function pickPoloCode(S, partidos) {
   const comp = S.comp || {};
   if (comp.fctTeam && seen.has(+comp.fctTeam)) return +comp.fctTeam;
   if (seen.size <= 1) return seen.size ? [...seen.keys()][0] : null;
-  const m = /\b([A-Z])\s*$/.exec(String(comp.name || '').trim()), L = m ? m[1] : 'A';
+  const m = /\b([A-Z])\s*$/.exec(String(comp.name || '').trim()), L = /^[A-Z]$/.test(comp.letter || '') ? comp.letter : m ? m[1] : 'A';
   for (const [c, n] of seen) if (new RegExp('-\\s*' + L + '\\s*$').test(n)) return c;
   return null;
+}
+// Dirección de cada club, de la ficha del club en la FCT (calle, código postal y población), para el enlace «Cómo llegar»
+// de todos los rivales. Una dirección escrita a mano en la app manda: solo se rellenan las vacías o las que puso la FCT.
+let CLUB_DIR = null, CLUB_DIR_AT = 0;
+async function clubDirectory() {
+  if (CLUB_DIR && Date.now() - CLUB_DIR_AT < 6 * 3600e3) return CLUB_DIR;
+  const { fetchAll } = require('./_fct-clubs.js'), m = new Map();
+  for (const c of await fetchAll()) if (c && c.codigo) m.set(+c.codigo, c);
+  CLUB_DIR = m; CLUB_DIR_AT = Date.now(); return m;
+}
+function fctAddress(c) {
+  const { title, town } = require('./_fct-clubs.js')._test;
+  const fix = x => { const v = String(x || '').replace(/\s+/g, ' ').trim().replace(/\.(?=[^\s\d,.])/g, '. '); return v && v === v.toUpperCase() ? title(v) : v; };
+  const dir = fix(c.direccion), cp = String(c.cp || '').trim(), pob = town(c.poblacion);
+  if (!dir && !pob) return '';
+  return [title(c.nombre), dir, [cp, pob].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+}
+async function fillVenues(S) {
+  const need = (S.teams || []).filter(t => t.fctClub && (!t.venue || t.venueSrc === 'fct') && !(t.id === POLO && CLUBCFG.venue));
+  if (!need.length) return 0;
+  const dir = await clubDirectory(); let n = 0;
+  for (const t of need) { const c = dir.get(+t.fctClub), a = c ? fctAddress(c) : ''; if (a && t.venue !== a) { t.venue = a; t.venueSrc = 'fct'; n++; } }
+  return n;
 }
 async function runSeason(db, id) {
   const ref = db.doc('seasons/' + id), snap = await ref.get(); if (!snap.exists) return { season: id, skipped: 'no-existe' };
@@ -222,10 +255,16 @@ async function runSeason(db, id) {
   const before = JSON.stringify({ t: S.teams, f: S.fixtures, p: S.players || [], c: S.comp || {}, x: S.ties || {} });
   const pc = pickPoloCode(S, partidos);
   const out = syncSeason(S, partidos, pc);
+  try { out.venues = await fillVenues(S); } catch (e) { out.venuesError = e.message; }
   // Plantilla: con el código FCT del equipo del Polo en este grupo
   const poloCode = pc || (S.teams.find(t => t.id === POLO) || {}).fct;
   if (poloCode && (S.comp || {}).fctRosterSync !== false) {
-    try { out.roster = syncRoster(S, await fctRoster(poloCode)); } catch (e) { out.rosterError = e.message; }
+    try { out.roster = syncRoster(S, await fctRoster(poloCode));
+      // Fechas de nacimiento: solo su huella, en private/dob (no la lee ningún cliente); nunca en la temporada
+      const { dobHash } = require('./_auth.js'), h = {}; Object.entries(out.roster.dobs || {}).forEach(([pid, d]) => { const x = dobHash(d); if (x) h[pid] = x; });
+      if (Object.keys(h).length) await db.doc('private/dob').set(h, { merge: true });
+      out.roster.dobs = Object.keys(h).length;
+    } catch (e) { out.rosterError = e.message; }
   }
   // Actas: quién jugó cada partido del Polo y con qué marcador
   if (poloCode && (S.comp || {}).fctActas !== false) {
@@ -284,39 +323,139 @@ async function weeklyReport(db, req, now = new Date()) {
   return { sent: out.to.length, sat };
 }
 
+// Equipos del club en la Lliga Catalana de la FCT, para darlos de alta eligiendo cuáles (Gestión deportiva → Federació).
+// Torneo de la Lliga por temporada (en el portal: «13a Lliga Catalana Absolut i Sènior per Equips»). Se puede
+// sobrescribir con meta/app.fctTorneo cuando empiece la temporada siguiente.
+const LLIGA_TORNEO = { '2026-27': 4296 };
+function catOf(prueba) { const n = String(prueba || ''), m = /\+\s*(\d+)/.exec(n); return m ? '+' + m[1] : /j[uú]nior/i.test(n) ? 'Júnior' : /cadet/i.test(n) ? 'Cadete' : /infantil/i.test(n) ? 'Infantil' : 'Absoluto'; }
+async function discoverTeams(req, body) {
+  const ctx = await require('./_auth.js').caller(req);
+  if (!ctx.isStaff) throw Object.assign(new Error('Solo la gestión del club'), { status: 403 });
+  const db = ctx.cdb, cfg = db.cfg || CLUBCFG0, meta = (await db.doc('meta/app').get()).data() || {};
+  const season = /^\d{4}-\d{2}$/.test(String(body.season || '')) ? body.season : meta.current;
+  const torneo = +((meta.fctTorneo || {})[season] || LLIGA_TORNEO[season] || 0);
+  if (!torneo) throw Object.assign(new Error('Aún no conocemos el código de la Lliga ' + season + ' en la FCT'), { status: 400 });
+  if (!cfg.fctId) throw Object.assign(new Error('Falta el código del club en la FCT'), { status: 400 });
+  const club = await fctPost('recuperarPorIdClub', { idClub: String(cfg.fctId) }, 'club.do'), clubCode = +((club && club.data) || {}).codigo;
+  if (!clubCode) throw Object.assign(new Error('La FCT no reconoce el club ' + cfg.fctId), { status: 502 });
+  const pr = ((await fctPost('recuperarPruebasLiga', { codigoTorneo: torneo, codigoLiga: torneo }, 'liga.do')) || {}).pruebas || [];
+  // Equipos ya dados de alta: su grupo y su código de equipo en la FCT
+  const R = require('./_report.js'), have = [];
+  for (const t of R.clubTeams(meta, cfg)) { const sid = R.docIdFor ? R.docIdFor(t.id, season, cfg) : null; const S = sid ? ((await db.doc('seasons/' + sid).get()).data() || null) : null;
+    const g = +(((S || {}).comp || {}).fctGroup || (cfg.fctGroups || {})[sid] || 0); if (g) have.push({ id: t.id, short: t.short, group: g, team: +(((S || {}).comp || {}).fctTeam || 0), letter: ((S || {}).comp || {}).letter || (/\b([A-Z])\s*$/.exec(t.name || '') || [])[1] || '' }); }
+  const out = [];
+  const groups = await Promise.all(pr.map(p => fctPost('recuperarGrupos', { codigo: p.codigo }).then(j => [p, (j && j.grupos) || []]).catch(() => [p, []])));
+  for (const [p, gs] of groups) for (const g of gs) for (const e of (g.equipos || [])) {
+    if (+e.codigoClub !== clubCode) continue;
+    const letter = (/-\s*([A-Z])\s*$/.exec(e.nombreCuadro || '') || [])[1] || '';
+    const same = have.filter(h => h.group === +g.codigo), dup = same.find(h => h.team === +e.codigo) || (same.length && !same.some(h => h.team) ? same.find(h => !letter || !h.letter || h.letter === letter) : null);
+    out.push({ team: +e.codigo, group: +g.codigo, cat: catOf(p.nombre), gender: p.sexo === 'F' ? 'Femenino' : 'Masculino', letter, division: String(g.nombreGrupo || ''), fctName: String(e.nombreCuadro || ''), have: dup ? dup.short : '' });
+  }
+  const order = c => c === 'Absoluto' ? 0 : c === 'Júnior' ? 1 : 2 + (parseInt(String(c).replace(/\D/g, ''), 10) || 0);
+  out.sort((a, b) => order(a.cat) - order(b.cat) || a.gender.localeCompare(b.gender) || a.letter.localeCompare(b.letter));
+  return { season, torneo, club: cfg.name, teams: out };
+}
+
+// Eliminar un equipo del club (solo la gestión): borra sus temporadas con todo lo que contienen
+// (disponibilidad, encuestas, documentos, MVP…) y lo quita de la lista de equipos del club.
+// El primer equipo del Real Club de Polo no se puede borrar: su temporada es la ruta original (seasons/<temporada>).
+async function deleteTeam(req, body) {
+  const ctx = await require('./_auth.js').caller(req);
+  if (!ctx.isStaff) throw Object.assign(new Error('Solo la gestión del club puede eliminar equipos'), { status: 403 });
+  const tid = String(body.team || '');
+  if (!/^[\w-]{1,40}$/.test(tid) || tid === POLO) throw Object.assign(new Error('Equipo no válido'), { status: 400 });
+  const main = ctx.clubId === CLUBCFG0.id ? ((CLUBCFG0.teams || [])[0] || {}).id : null;
+  if (main && tid === main) throw Object.assign(new Error('El primer equipo del club no se puede eliminar'), { status: 400 });
+  const db = ctx.cdb, metaRef = db.doc('meta/app'), meta = (await metaRef.get()).data() || {};
+  const seasons = [...new Set([...(meta.seasons || []), meta.current, body.season].filter(x => /^\d{4}-\d{2}$/.test(String(x || ''))))];
+  const gone = [];
+  for (const s of seasons) { const ref = db.doc('seasons/' + s + '-' + tid); if ((await ref.get()).exists || (await ref.listCollections()).length) { await ctx.db.recursiveDelete(ref); gone.push(s); } }
+  const teams = (Array.isArray(meta.teams) ? meta.teams : []).filter(t => t && t.id !== tid);
+  const removedTeams = [...new Set([...(meta.removedTeams || []), tid])];
+  await metaRef.set({ teams, removedTeams }, { merge: true });
+  await require('./_auth.js').audit(ctx, 'equipo-eliminado', { team: tid, seasons: gone });
+  return { ok: true, team: tid, seasons: gone };
+}
+
+// Aviso a la plataforma (Dossau Lab: PLATFORM_EMAILS y administradores) cuando la sincronización nocturna falla:
+// equipos que no se han podido actualizar o tandas que no han terminado. Una vez por noche.
+async function alertPlatform(raw, fails, req) {
+  if (!fails.length) return { sent: 0 };
+  const isMail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+  const admins = (await raw.collection('admins').get()).docs.map(d => d.id).filter(isMail);
+  const to = [...new Set([...String(process.env.PLATFORM_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(isMail), ...admins])].slice(0, 10);
+  const { via, sendMail } = require('./_mail.js'); if (!to.length || !via()) return { sent: 0, noMail: true };
+  const lines = fails.map(f => `${f.club || 'club'} · ${f.season || 'tanda'}: ${f.error}`);
+  await sendMail({ to, subject: `Lliga Catalana: la sincronización con la FCT ha fallado (${fails.length})`,
+    text: ['La sincronización de esta noche con la Federació no ha podido actualizar:', '', ...lines.map(x => '· ' + x), '', 'Se volverá a intentar mañana. Para reintentarlo ya: Gestión deportiva → Federació → «Sincronizar ahora».', appUrl(req) + '/#club-fct'].join('\n'),
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#13261F;max-width:640px"><h1 style="font-size:20px">La sincronización con la FCT ha fallado</h1><ul>${lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p>Se volverá a intentar mañana. Para reintentarlo ya: <a href="${esc(appUrl(req) + '/#club-fct')}">Gestión deportiva → Federació → «Sincronizar ahora»</a>.</p></div>` });
+  return { sent: to.length };
+}
+// Una tanda de equipos de un club (cada tanda es una ejecución aparte, con sus 5 minutos)
+async function runPart(raw, club, ids) {
+  const db = await clubDbFor(raw, club); useClub(db.cfg);
+  const rs = [];
+  for (const id of ids) { try { rs.push(await runSeason(db, id)); } catch (e) { rs.push({ season: id, error: e.message }); await db.doc('seasons/' + id).update({ fctError: { at: Date.now(), msg: String(e.message || e).slice(0, 200) } }).catch(() => {}); } }
+  return rs;
+}
+const PART = 3, PARALLEL = 4;
+async function pool(items, n, fn) { const out = new Array(items.length); let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } })); return out; }
+
 module.exports = async (req, res) => {
   if (!process.env.FIREBASE_SERVICE_ACCOUNT) return res.status(501).json({ error: 'not-configured' });
   try {
+    const body = req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})) : {};
+    if (body.action === 'team-delete') return res.status(200).json(await deleteTeam(req, body));
+    if (body.action === 'fct-discover') return res.status(200).json(await discoverTeams(req, body));
     const A = getAdmin(), raw = A.firestore();
     const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     const cron = !!(process.env.CRON_SECRET && tok === process.env.CRON_SECRET);
-    // Por la noche: todos los clubes de la plataforma, uno detrás de otro. Botón «Actualizar desde la FCT»: el equipo pedido.
-    const jobs = [];
-    if (cron) { for (const id of await require('./_auth.js').allClubs(raw)) { const db = await clubDbFor(raw, id), ids = []; (await db.collection('seasons').get()).forEach(d => ids.push(d.id)); jobs.push({ db, ids }); } }
-    else {
+    // Una tanda pedida por la ejecución nocturna principal
+    if (cron && body.cronPart) { const { club, ids } = body.cronPart; return res.status(200).json({ ok: true, results: (await runPart(raw, club, (ids || []).map(String))).map(r => ({ club, ...r })) }); }
+    // Botón «Sincronizar»: el equipo pedido
+    if (!cron) {
       if (req.method !== 'POST') return res.status(401).json({ error: 'unauthorized' });
-      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const ctx = await needTeam(req, String(body.season || ''), 'canEdit');
-      jobs.push({ db: ctx.cdb, ids: [String(body.season)] });
-    }
-    const results = [], extra = {};
-    for (const { db, ids } of jobs) {
-      useClub(db.cfg);
+      useClub(ctx.cdb.cfg);
       const rs = [];
-      for (const id of ids) { try { rs.push(await runSeason(db, id)); } catch (e) { rs.push({ season: id, error: e.message }); await db.doc('seasons/' + id).update({ fctError: { at: Date.now(), msg: String(e.message || e).slice(0, 200) } }).catch(() => {}); } }
-      results.push(...rs.map(r => ({ club: db.club, ...r })));
-      if (cron) {
-        const k = db.club || 'club';
-        // Avisos al gestor: datos de la FCT que no cuadran con la app (solo los nuevos de esta noche)
-        try { extra['alert_' + k] = await alertManagers(db, rs, req); } catch (e) { extra['alert_' + k] = { error: e.message }; }
-        // Informe semanal automático: el domingo por la noche, después de sincronizar
-        try { extra['report_' + k] = await weeklyReport(db, req); } catch (e) { extra['report_' + k] = { error: e.message }; }
-      }
+      try { rs.push(await runSeason(ctx.cdb, String(body.season))); } catch (e) { rs.push({ season: String(body.season), error: e.message }); await ctx.cdb.doc('seasons/' + body.season).update({ fctError: { at: Date.now(), msg: String(e.message || e).slice(0, 200) } }).catch(() => {}); }
+      return res.status(200).json({ ok: true, results: rs.map(r => ({ club: ctx.cdb.club, ...r })) });
     }
-    return res.status(200).json({ ok: true, results, ...extra });
+    // Por la noche: todos los clubes, solo las temporadas de la temporada actual, en tandas de 3 equipos que se
+    // ejecutan aparte (4 a la vez). Si una tanda no responde, se intenta aquí mismo.
+    const clubs = [], parts = [];
+    for (const id of await require('./_auth.js').allClubs(raw)) {
+      const db = await clubDbFor(raw, id), meta = (await db.doc('meta/app').get()).data() || {}, cur = String(meta.current || '');
+      const ids = []; (await db.collection('seasons').get()).forEach(d => { if (!cur || d.id === cur || d.id.startsWith(cur + '-')) ids.push(d.id); });
+      clubs.push({ id, db });
+      for (let i = 0; i < ids.length; i += PART) parts.push({ club: id, ids: ids.slice(i, i + PART) });
+    }
+    const base = appUrl(req), fails = [];
+    const done = await pool(parts, PARALLEL, async p => {
+      try {
+        const r = await fetch(base + '/api/fct-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.CRON_SECRET }, body: JSON.stringify({ cronPart: p }) });
+        const j = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(j.results)) throw new Error('la tanda respondió ' + r.status);
+        return j.results;
+      } catch (e) {
+        try { return (await runPart(raw, p.club, p.ids)).map(r => ({ club: p.club, ...r })); }
+        catch (e2) { fails.push({ club: p.club, season: p.ids.join(', '), error: e2.message }); return []; }
+      }
+    });
+    const results = done.flat(), extra = {};
+    results.filter(r => r.error).forEach(r => fails.push({ club: r.club, season: r.season, error: r.error }));
+    for (const { id, db } of clubs) {
+      useClub(db.cfg);
+      const rs = results.filter(r => r.club === (db.club || id) || r.club === id);
+      // Avisos al gestor: datos de la FCT que no cuadran con la app (solo los nuevos de esta noche)
+      try { extra['alert_' + id] = await alertManagers(db, rs, req); } catch (e) { extra['alert_' + id] = { error: e.message }; }
+      // Informe semanal automático: el domingo por la noche, después de sincronizar
+      try { extra['report_' + id] = await weeklyReport(db, req); } catch (e) { extra['report_' + id] = { error: e.message }; }
+    }
+    try { extra.platformAlert = await alertPlatform(raw, fails, req); } catch (e) { extra.platformAlert = { error: e.message }; }
+    return res.status(200).json({ ok: true, parts: parts.length, results, fails: fails.length, ...extra });
   } catch (e) {
     return sendErr(res, e);
   }
 };
 
-module.exports._test = { useClub, syncRoster, shortOf, syncSeason, syncActa, rubberFromFct, pickPoloCode, matchPlayer, alertManagers, weeklyReport };
+module.exports._test = { fctAddress, fillVenues, pool, runPart, alertPlatform, catOf, discoverTeams, deleteTeam, useClub, syncRoster, shortOf, syncSeason, syncActa, rubberFromFct, pickPoloCode, matchPlayer, alertManagers, weeklyReport };

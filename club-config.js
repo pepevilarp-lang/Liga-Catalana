@@ -36,8 +36,8 @@
     // Equipos del club. El primero conserva la ruta original de su temporada (seasons/2026-27); el resto: seasons/<temporada>-<equipo>
     teams: [
       { id: 'polo-a', name: 'Absoluto Masculino A', short: 'Polo A', cat: 'Absoluto', gender: 'Masculino' },
-      { id: 'polo-b', name: 'Absoluto Masculino B', short: 'Polo B', cat: 'Absoluto', gender: 'Masculino' },
       { id: 'fem-a', name: 'Absoluto Femenino A', short: 'Femenino A', cat: 'Absoluto', gender: 'Femenino' },
+      { id: '50-a', name: '+50 Masculino A', short: '+50 A', cat: '+50', gender: 'Masculino' },   // DEMO
     ],
     // Grupos de la FCT por temporada de equipo (13a Lliga Catalana 2026-27, torneo 4296). También se pueden poner desde la app.
     fctGroups: { '2026-27': 4622, '2026-27-polo-a': 4622, '2026-27-polo-b': 4621, '2026-27-fem-a': 4599 },

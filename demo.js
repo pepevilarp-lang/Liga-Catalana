@@ -28,11 +28,11 @@
     pepe: { uid: 'demo-pepe', email: 'pepe@demo.dossau', name: 'Pepe Vilar', pid: 'pepe-vilar' },          // gestor + jugador
     joan: { uid: 'demo-joan', email: 'joan@demo.dossau', name: 'Joan Villaseca', pid: 'joan-villaseca', noAdmin: true } // jugador
   };
-  const VER = '6';
+  const VER = '7';
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
   function as(w) {
     ls.set('polo-demo-as', JSON.stringify({ uid: w.uid, email: w.email, name: w.name, noAdmin: !!w.noAdmin }));
-    ls.set('lc-privacy-' + w.uid, '2026-11-14');
+    ls.set('lc-privacy-' + w.uid, '2026-11-25');
     ls.set('polo-tour-off', '1');
     ls.set('lc-flow', null);   // sin recorrido de acceso a medias: entra directo
     try { sessionStorage.setItem('polo-intro', '1'); } catch (e) {}
@@ -86,6 +86,15 @@
     const base = 'seasons/' + docIdFor('polo-a', viewSeason);
     await B.set('meta/app', { current: viewSeason, seasons: [viewSeason] });
     await B.set(base, S0);
+    // Los otros dos equipos de la demo (Absoluto Femenino A y +50 Masculino A): la misma temporada con otros nombres
+    const OTHER = { 'fem-a': ['Laia Puig', 'Marta Serra', 'Júlia Vidal', 'Clara Roca', 'Anna Font', 'Paula Mas', 'Carla Soler', 'Berta Pons', 'Ona Riera', 'Mireia Camps', 'Elena Costa', 'Sara Bosch', 'Núria Ferrer', 'Aina Vila', 'Irene Prat', 'Gemma Sala', 'Alba Rius', 'Neus Torra', 'Lucía Gil', 'Rosa Pla'],
+      '50-a': ['Sergi Ferrer', 'Jordi Bosch', 'Xavier Prat', 'Josep Sala', 'Ramon Vila', 'Carles Rius', 'Enric Torra', 'Lluís Costa', 'Albert Gil', 'Ferran Pla', 'Miquel Sans', 'Joaquim Valls', 'Pere Mir', 'Antoni Bové', 'Manel Grau', 'Jaume Coll', 'Francesc Martí', 'Narcís Pujol', 'Ricard Oller', 'Toni Bertran'] };
+    for (const [tid, names] of Object.entries(OTHER)) {
+      const C = JSON.parse(JSON.stringify(S0));
+      (C.players || []).forEach((p, i) => { p.name = names[i % names.length]; });
+      C.comp = { ...(C.comp || {}), name: tid === '50-a' ? '13a Lliga Catalana de Veterans per Equips' : '13a Lliga Catalana Absolut i Sènior per Equips', group: tid === '50-a' ? '+50 masculí, Barcelona, Divisió 1' : 'Absolut femení, Barcelona, Divisió 1', memorial: '' };
+      await B.set('seasons/' + docIdFor(tid, viewSeason), C);
+    }
     const SH = ['Saque', 'Resto', 'Derecha', 'Revés', 'Volea', 'Dejada', 'Globo', 'Remate'];
     const self = {}; P.forEach(pid => { self[pid] = { good: some(SH, 2), bad: some(SH, 2) }; });
     self[WHO.pepe.pid] = { good: ['Derecha', 'Saque'], bad: ['Revés', 'Volea'] };
@@ -184,7 +193,7 @@
 
   // En la demo solo el Polo A tiene datos: los otros equipos no cuentan para el estado de la FCT
   document.addEventListener('DOMContentLoaded', () => { try {
-    if (typeof CLUB !== 'undefined' && CLUB.fctGroups) Object.keys(CLUB.fctGroups).forEach(k => { if (/-(polo-b|fem-a)$/.test(k)) delete CLUB.fctGroups[k]; });
+    if (typeof CLUB !== 'undefined' && CLUB.fctGroups) Object.keys(CLUB.fctGroups).forEach(k => { if (/-(polo-b|fem-a|50-a)$/.test(k)) delete CLUB.fctGroups[k]; });
     if (typeof render === 'function') render();
   } catch (e) {} });
   window.addEventListener('load', () => { bar(); setTimeout(boot, 600); });
