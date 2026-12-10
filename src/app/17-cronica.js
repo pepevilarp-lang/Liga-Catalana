@@ -8,7 +8,8 @@ var storyDraft={};                  // borradores del editor, por jornada (sobre
 function storyPid(j){ return ('_m-'+String(SEASON_PATH.split('/')[1]||'t')+'-'+j).replace(/[^\w-]/g,'').slice(0,60); }
 function storyOf(j){ const s=tie(j)?.story; return s && s.title? s : null; }
 function storyPub(j){ const s=storyOf(j); return s && s.pub? s : null; }
-function storyPhoto(j){ const p=photos[storyPid(j)]; return p? (p.d||p.t) : null; }
+function storyCoverId(j,draft){ const d=draft? storyDraft[j] : null, c=(d&&d.photo!==undefined)? d.photo : storyOf(j)?.photo; return c && photos[c]? c : storyPid(j); }
+function storyPhoto(j,draft){ const p=photos[storyCoverId(j,draft)]; return p? (p.d||p.t) : null; }
 function storyCut(s,n){ s=String(s||'').replace(/\s+/g,' ').trim(); return s.length>n? s.slice(0,n-1).replace(/\s+\S*$/,'')+'…' : s; }
 
 /* ---- Hechos de la jornada: lo único que la IA puede usar ---- */
@@ -25,14 +26,15 @@ function storyFacts(j, nota){
     dobles_decisivo:!!tr.needsDoubles, partidos, mvp:pub.mvp? pname(pub.mvp) : null,
     clasificacion:{ antes:j>1? polePos(j-1) : null, despues:polePos(j), equipos:S.teams.length },
     racha:seq.length? {tipo:seq.at(-1)==='W'?'victorias':'derrotas', seguidas:racha} : null,
-    nota_del_capitan:nota? storyCut(nota,300) : null };
+    nota_del_capitan:nota? storyCut(nota,300) : null,
+    frases_del_equipo:momentsOf(j).filter(m=>m.t).slice(-6).map(m=>({autor:m.pid? pname(m.pid) : 'el club', frase:storyCut(m.t,160)})) };
 }
 // Sin IA (vista previa, IA sin configurar o error): texto sobrio a partir de la crónica automática
 function storyLocal(j){
   const f=poloFix(j), p=persp(f), c=cronica(j), tr=tieFromRubbers(j)||{}, t=tie(j)||blankTie(), win=p.ps>p.rs, rv=clubName(p.rival);
   const cb=t.rubbers.some(r=>rubberCalc(r).comeback), dbl=t.rubbers.find(r=>r.type==='D'), dRes=dbl? rubberCalc(dbl).res : null;
-  const kicker= tr.needsDoubles&&dRes? (dRes==='W'?'Se decide en el dobles':'Se escapa en el dobles') : cb&&win? 'Remontada' : p.rs===0? 'Pleno de victorias' : p.ps===0? 'Jornada para aprender' : win? 'Victoria' : 'Derrota ajustada';
-  const title= win? `Victoria ${p.home?'en casa':'a domicilio'} ante el ${rv}` : `Derrota ${p.home?'en casa':'a domicilio'} ante el ${rv}`;
+  const kicker= tr.needsDoubles&&dRes? 'Decidido en el dobles' : cb&&win? 'Remontada' : p.rs===0? 'Pleno del equipo' : win? (p.home?'Victoria en casa':'Victoria fuera') : 'Jornada exigente';
+  const title= win? (p.home? `El ${US} suma en casa frente al ${rv}` : `El ${US} gana en las pistas del ${rv}`) : `El ${rv} se lleva una eliminatoria disputada`;
   return {kicker, title:storyCut(title,70), text:storyCut(c?.txt||'',420), ai:false};
 }
 async function storyAI(j){
@@ -51,11 +53,12 @@ function storySync(j){ const box=document.querySelector(`.st-ed[data-j="${j}"]`)
   box.querySelectorAll('[data-f]').forEach(el=>{ d[el.dataset.f]=el.value; }); }
 document.addEventListener('input',e=>{ const el=e.target.closest?.('.st-ed [data-f]'); if(!el) return; const j=+el.closest('.st-ed').dataset.j; (storyDraft[j]||(storyDraft[j]={}))[el.dataset.f]=el.value; });
 function storyEditor(j){
-  const s=storyOf(j), d=storyDraft[j]||(storyDraft[j]=s? {...s} : {}), ph=storyPhoto(j), busy=ui.storyBusy===j, has=!!(d.title||d.text);
+  const s=storyOf(j), d=storyDraft[j]||(storyDraft[j]=s? {...s} : {}), ph=storyPhoto(j,true), busy=ui.storyBusy===j, has=!!(d.title||d.text);
   const state= s?.pub? `<span class="st-pill on">Publicada</span>` : s? `<span class="st-pill">Borrador</span>` : '';
   return `<div class="st-ed" data-j="${j}">
     <div class="st-ed-ph ${ph?'has':''}">${ph? `<img src="${esc(ph)}" alt="Foto de la eliminatoria">` : `<span>Foto de la eliminatoria</span>`}
-      <button class="btn sm ${ph?'ghost st-on-ph':'brass'}" data-act="story-photo" data-j="${j}">${ph?'Cambiar':'Añadir foto'}</button></div>
+      <button class="btn sm ${ph?'ghost st-on-ph':'brass'}" data-act="story-photo" data-j="${j}">${ph?'Subir otra':'Añadir foto'}</button></div>
+    ${coverPicker(j)}
     <div class="st-ed-b">
       <div class="row" style="justify-content:space-between"><b>Crónica de la jornada</b>${state}</div>
       <label class="f">Algo a destacar <span class="muted">(opcional)</span></label>
@@ -74,7 +77,7 @@ function storyEditor(j){
 function storySave(j){
   storySync(j); const d=storyDraft[j]||{}, title=storyCut(d.title,80), text=storyCut(d.text,600);
   if(!title) return toast('Falta el titular'); if(!text) return toast('Falta el texto');
-  const t=ensureTie(j), was=t.story?.pub; t.story={kicker:storyCut(d.kicker,40), title, text, pub:true, ai:!!d.ai, at:Date.now(), by:me||null};
+  const t=ensureTie(j), was=t.story?.pub; t.story={kicker:storyCut(d.kicker,40), title, text, photo:storyCoverId(j,true), pub:true, ai:!!d.ai, at:Date.now(), by:me||null};
   storyDraft[j]={...t.story, nota:d.nota}; saveState(was? 'Crónica actualizada' : 'Crónica publicada');
 }
 function storyHide(j){ const t=ensureTie(j); if(t.story){ t.story={...t.story,pub:false}; saveState('Crónica retirada'); } }
@@ -83,7 +86,13 @@ function storyAct(a,el){
   if(a==='story-ai') storyAI(j);
   else if(a==='story-save') storySave(j);
   else if(a==='story-hide') storyHide(j);
-  else if(a==='story-photo'){ storySync(j); openCropper(storyPid(j), true); }
+  else if(a==='story-photo'){ storySync(j); (storyDraft[j]||(storyDraft[j]={})).photo=storyPid(j); openCropper(storyPid(j), true); }
+  else if(a==='story-cover'){ storySync(j); (storyDraft[j]||(storyDraft[j]={})).photo=el.dataset.id; renderQuiet(); }
+  else if(a==='story-mom-add') openMomentModal(j);
+  else if(a==='story-mom-pick') $('.mom-file')?.click();
+  else if(a==='story-mom-post') momentPost(j);
+  else if(a==='story-mom-view') openMomentView(j, el.dataset.id);
+  else if(a==='story-mom-del') momentDel(j, el.dataset.id);
   else if(a==='story-open'){ if(el.dataset.draft) storySync(j); openStoryModal(j, !!el.dataset.draft); }
   else if(a==='story-dl'||a==='story-share') storyExport(j, a==='story-share'?'share':'dl', $('.pmodal canvas'));
   else return false;
@@ -155,4 +164,70 @@ async function storyExport(j,how,cv){
   if(how==='share' && navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:storyPub(j)?.title||('Jornada '+j)}); }catch(e){} return; }
   const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
   if(how==='share') toast('Este navegador no comparte imágenes: se ha descargado');
+}
+
+/* ===================== MOMENTOS DEL EQUIPO: fotos y frases de los jugadores =====================
+   Cualquier jugador del equipo publica fotos y frases de la jornada (por /api/photo, que comprueba que es del equipo).
+   Se ven en la jornada; el capitán puede usar una foto como portada de la crónica y la IA puede citar sus frases.
+   Datos: S.moments['j<N>'] = [{id, pid, t, ph, at}], foto en photos/<ph>. Borran su autor, los capitanes o la gestión. */
+var momDraft=null;
+function momentsOf(j){ const l=(S.moments||{})[jid(j)]; return Array.isArray(l)? l.slice().sort((a,b)=>a.at-b.at) : []; }
+function canMoment(){ return !!(me && ((S.memberIds||[]).includes(me) || canManage)); }
+function momentOpen(f){ return !!f && (isPlayed(f) || Date.now()>kickoff(f).getTime()-3*3600e3); }
+function coverPicker(j){
+  const cur=storyCoverId(j,true), list=momentsOf(j).filter(m=>m.ph && photos[m.ph]); if(!list.length) return '';
+  const own=photos[storyPid(j)]? [{ph:storyPid(j),pid:null}] : [];
+  return `<div class="st-covers"><span class="muted small">Portada: fotos del equipo</span><div class="st-cv-row">${[...own,...list].map(m=>`<button class="st-cv ${m.ph===cur?'on':''}" data-act="story-cover" data-j="${j}" data-id="${esc(m.ph)}" aria-pressed="${m.ph===cur}" aria-label="Usar esta foto de portada"><img src="${esc(photos[m.ph].t||photos[m.ph].d)}" alt=""></button>`).join('')}</div></div>`;
+}
+function momentsBlock(j){
+  const f=poloFix(j); if(!momentOpen(f)) return ''; const list=momentsOf(j), can=canMoment();
+  if(!list.length && !can) return '';
+  const card=m=>{ const ph=m.ph&&photos[m.ph], who=m.pid? esc(pname(m.pid).split(' ')[0]) : 'Club';
+    return ph? `<button class="mom" data-act="story-mom-view" data-j="${j}" data-id="${esc(m.id)}"><img src="${esc(ph.t||ph.d)}" alt="${esc(m.t||'Foto de la jornada')}" loading="lazy">${m.t? `<span class="mom-q">${esc(m.t)}</span>` : ''}<span class="mom-a">${who}</span></button>`
+      : `<button class="mom txt" data-act="story-mom-view" data-j="${j}" data-id="${esc(m.id)}"><span class="mom-qm" aria-hidden="true">“</span><span class="mom-q">${esc(m.t)}</span><span class="mom-a">${who}</span></button>`; };
+  return `<section class="sec"><div class="sec-h"><h2>Momentos del equipo</h2>${can? `<button class="textlink" data-act="story-mom-add" data-j="${j}">Añadir</button>` : ''}</div>
+    ${list.length? `<div class="mom-grid stagger">${list.map(card).join('')}</div>` : `<button class="mom-empty" data-act="story-mom-add" data-j="${j}"><b>Comparte la jornada</b><span>Una foto, una frase del vestuario, lo que se vivió en la pista.</span></button>`}</section>`;
+}
+function openMomentModal(j){
+  momDraft={j, full:null, thumb:null, prev:null};
+  let m=$('.pmodal'); if(!m){ m=document.createElement('div'); m.className='pmodal'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); document.body.appendChild(m); }
+  m.innerHTML=`<div class="pmbox mom-modal"><div class="row" style="justify-content:space-between"><b>Momento de la jornada ${j}</b><button class="iconbtn" data-act="pm-close" aria-label="Cerrar">✕</button></div>
+    <button class="mom-drop" data-act="story-mom-pick" data-j="${j}"><span>Añadir una foto</span><small>Opcional</small></button><input type="file" accept="image/*" class="mom-file" hidden>
+    <label class="f">Una frase <span class="muted">(opcional)</span></label><textarea class="mom-text" maxlength="160" rows="3" placeholder="El dobles se jugó con la pista llena…"></textarea>
+    <p class="muted small" style="margin:8px 0 0">Lo verá todo el equipo. Habla siempre con respeto de compañeros y rivales.</p>
+    <div class="row" style="margin-top:14px"><button class="btn brass" data-act="story-mom-post" data-j="${j}">Publicar</button><button class="btn ghost" data-act="pm-close">Cancelar</button></div></div>`;
+  m.classList.add('on'); document.body.style.overflow='hidden';
+}
+document.addEventListener('change',async e=>{ const el=e.target; if(!el.classList?.contains('mom-file')||!momDraft) return; const f=el.files?.[0]; if(!f) return;
+  const url=URL.createObjectURL(f), im=await loadImg(url); if(!im) return toast('No se ha podido abrir la imagen');
+  const k=Math.min(1,1600/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height);
+  momDraft.full=encImg(c,420000); momDraft.thumb=encImg(scaledCanvas(c,480),40000);
+  const d=$('.mom-drop'); if(d){ d.classList.add('has'); d.innerHTML=`<img src="${momDraft.thumb}" alt=""><small>Cambiar</small>`; } });
+async function momentPost(j){
+  const text=String($('.mom-text')?.value||'').replace(/\s+/g,' ').trim().slice(0,160); if(!text && !momDraft?.full) return toast('Añade una foto o una frase');
+  const btn=$('[data-act=story-mom-post]'); if(btn){ btn.disabled=true; btn.textContent='Publicando…'; }
+  if(B.mode!=='firebase'){ const id='_p-'+Date.now().toString(36); let ph=null; if(momDraft?.full){ ph=id; photos[id]={d:momDraft.full,t:momDraft.thumb}; }
+    (S.moments ||= {}); (S.moments[jid(j)] ||= []).push({id,pid:me||null,t:text,ph,at:Date.now()}); closePosterModal(); renderQuiet(); return toast('Momento publicado'); }
+  try{ const tok=await B.idToken(); const r=await fetch('/api/photo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok,'X-Club':CLUB.id},
+      body:JSON.stringify({kind:'moment', season:SEASON_PATH.split('/')[1], j, text, full:momDraft?.full||null, thumb:momDraft?.thumb||null})});
+    const x=await r.json().catch(()=>({})); if(!r.ok) throw new Error(x.error||('Error '+r.status));
+    if(x.ph && momDraft?.full) photos[x.ph]=photos[x.ph]||{d:momDraft.full,t:momDraft.thumb};
+    (S.moments ||= {}); const l=(S.moments[jid(j)] ||= []); if(!l.some(m=>m.id===x.id)) l.push(x);
+    closePosterModal(); renderQuiet(); toast('Momento publicado');
+  }catch(e){ toast('No se ha podido publicar: '+(e.message||e)); if(btn){ btn.disabled=false; btn.textContent='Publicar'; } }
+}
+function openMomentView(j,id){
+  const mo=momentsOf(j).find(x=>x.id===id); if(!mo) return; const ph=mo.ph&&photos[mo.ph], mine=mo.pid&&mo.pid===me, del=mine||canPrivate||isManager;
+  let m=$('.pmodal'); if(!m){ m=document.createElement('div'); m.className='pmodal'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); document.body.appendChild(m); }
+  m.innerHTML=`<div class="pmbox mom-view"><div class="row" style="justify-content:space-between"><b>${mo.pid? esc(pname(mo.pid)) : 'Club'}</b><button class="iconbtn" data-act="pm-close" aria-label="Cerrar">✕</button></div>
+    ${ph? `<img class="mom-big" src="${esc(ph.d||ph.t)}" alt="${esc(mo.t||'Foto de la jornada')}">` : ''}${mo.t? `<p class="mom-say">${esc(mo.t)}</p>` : ''}
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span class="muted small">Jornada ${j} · ${esc(relTime(mo.at))}</span>${del? `<button class="btn ghost sm" data-act="story-mom-del" data-j="${j}" data-id="${esc(id)}">Borrar</button>` : ''}</div></div>`;
+  m.classList.add('on'); document.body.style.overflow='hidden';
+}
+async function momentDel(j,id){
+  const drop=()=>{ const l=(S.moments||{})[jid(j)]; if(l) S.moments[jid(j)]=l.filter(m=>m.id!==id); closePosterModal(); renderQuiet(); };
+  if(B.mode!=='firebase'){ drop(); return toast('Momento borrado'); }
+  try{ const tok=await B.idToken(); const r=await fetch('/api/photo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok,'X-Club':CLUB.id},body:JSON.stringify({kind:'moment-del', season:SEASON_PATH.split('/')[1], j, id})});
+    const x=await r.json().catch(()=>({})); if(!r.ok) throw new Error(x.error||('Error '+r.status)); drop(); toast('Momento borrado');
+  }catch(e){ toast('No se ha podido borrar: '+(e.message||e)); }
 }

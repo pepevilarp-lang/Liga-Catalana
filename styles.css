@@ -2054,3 +2054,31 @@ body.has-inapp .acc{padding-top:64px}
 @keyframes stDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 .pmbox.st-modal{width:min(440px,100%)}
 .st-modal .pcanvas{max-height:70vh;width:auto;max-width:100%;margin-left:auto;margin-right:auto}
+/* Portada de la crónica elegida entre las fotos del equipo */
+.st-covers{padding:12px 18px 0}
+.st-cv-row{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.st-cv{flex:none;width:72px;height:48px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:var(--surface2);cursor:pointer;transition:border-color .2s,transform .15s}
+.st-cv img{width:100%;height:100%;object-fit:cover;display:block}
+.st-cv.on{border-color:var(--brass)}
+.st-cv:active{transform:scale(.96)}
+/* Momentos del equipo (fotos y frases de los jugadores) */
+.mom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:620px}
+.mom{position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:4/5;padding:12px;border:0;border-radius:14px;overflow:hidden;background:#0A2A20;color:#fff;text-align:left;cursor:pointer;transition:transform .2s var(--ease)}
+.mom:active{transform:scale(.98)}
+.mom img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mom:has(img)::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(to bottom,rgba(6,24,18,0),rgba(6,24,18,.88))}
+.mom-q,.mom-a,.mom-qm{position:relative;z-index:1}
+.mom-q{font-size:.9rem;line-height:1.35;font-weight:600;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.mom-a{margin-top:6px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.mom.txt{justify-content:space-between;background:var(--green);border:1px solid var(--brassLine)}
+.mom.txt .mom-q{font-size:1.05rem;font-stretch:85%;-webkit-line-clamp:6}
+.mom-qm{font-size:3rem;line-height:.8;color:var(--gold);font-weight:800}
+.mom-empty{display:grid;gap:4px;width:100%;max-width:620px;padding:22px;border:1px dashed var(--brassLine);border-radius:var(--radius);background:transparent;color:inherit;text-align:left;cursor:pointer}
+.mom-empty span{color:var(--muted);font-size:.92rem}
+.pmbox.mom-modal,.pmbox.mom-view{width:min(480px,100%)}
+.mom-drop{display:grid;place-items:center;gap:4px;width:100%;margin-top:14px;aspect-ratio:16/9;border:1px dashed var(--brassLine);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer;position:relative;overflow:hidden}
+.mom-drop small{color:var(--muted);font-weight:500}
+.mom-drop.has img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mom-drop.has small{position:absolute;right:10px;bottom:10px;background:rgba(10,42,32,.72);color:#fff;padding:4px 10px;border-radius:999px}
+.mom-big{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:12px;margin-top:12px;background:#0A2A20}
+.mom-say{font-size:1.15rem;line-height:1.5;margin:14px 0 0}
