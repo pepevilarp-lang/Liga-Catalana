@@ -70,7 +70,7 @@ function aPost(j){
   const c=cronica(j), k=jid(j), m=mvpState(j), pub=S.published[k]||{}, voters=S.players.filter(p=>p.active!==false).length, agg=aggregate(k), parts=participants(j), r=(tie(j)||{}).captainReport||{};
   const mvpSub = pub.mvp? '🏆 '+esc(pname(pub.mvp)) : mvpOpen(j)? `Votando: ${mvpVoteCount(k)} de ${voters} · cierra ${esc(fmtDT(new Date(+m.deadline)))}` : m? 'Cerrada, falta publicar' : 'Sin abrir';
   const encSub = `${agg.n} de ${parts.length} respuestas${S.survey.closed?.[k]?' · cerrada':''}`;
-  return `<section class="sec"><div class="sec-h"><h2>Resumen de la jornada</h2></div><div class="panel"><p class="cronica" style="margin:0">${esc(c?.txt||'')}</p>
+  return `<section class="sec">${storyEditor(j)}</section><section class="sec"><div class="sec-h"><h2>Resumen de la jornada</h2></div><div class="panel"><p class="cronica" style="margin:0">${esc(c?.txt||'')}</p>
       <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="compose" data-kind="summary" data-j="${j}">Compartir por WhatsApp</button></div>${composer('summary',j,'Resumen de la jornada')}</div></section>
     <section class="sec postcards">
       ${fold('post-mvp-'+j,'Votación del MVP',mvpSub,aMvp(j),!pub.mvp)}

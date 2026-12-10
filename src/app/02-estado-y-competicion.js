@@ -163,7 +163,7 @@ function listNames(arrs){ const n=[...new Set(arrs.map(a=>(a||[]).map(pname).joi
 function cronica(j){
   const f=poloFix(j); if(!f||!isPlayed(f)) return null; const p=persp(f); const rv=clubName(p.rival);
   const where = p.home? 'en casa ante el '+rv : 'en las pistas del '+rv;
-  let s = p.ps>p.rs? `El ${US} ${p.rs===0?'arrasa':'se impone'} ${p.ps}-${p.rs} ${where}` : `El ${US} ${p.ps===0?'cae con claridad':'cae'} ${p.ps}-${p.rs} ${where}`;
+  let s = p.ps>p.rs? `El ${US} gana ${p.ps}-${p.rs} ${where}` : `El ${US} pierde ${p.ps}-${p.rs} ${where} en una eliminatoria disputada`;
   const t=tie(j), bits=[];
   if(t){ const calc=t.rubbers.map(r=>({r,c:rubberCalc(r)})).filter(x=>x.c.res);
     const dbl=calc.find(x=>x.r.type==='D'); const cb=calc.filter(x=>x.c.comeback); const clean=calc.filter(x=>x.c.res==='W'&&x.c.sets.length===2&&x.c.gl<=4); const three=calc.filter(x=>x.c.three);
