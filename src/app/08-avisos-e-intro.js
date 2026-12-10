@@ -49,22 +49,21 @@ initPushState();
 
 /* ===================== INTRO: THE BALL OPENS THE GAME ===================== */
 const ASSET = { ball:'img/ball.webp', crest:CLUB.crest||'img/escudo.webp', crestSm:CLUB.crestSm||'img/escudo-sm.webp', court:'img/court.jpg', felt:'img/felt.jpg', fuzz:'img/fuzz.webp' };
-// La intro completa se ve una sola vez en cada dispositivo; después la app abre directamente (antes salía en cada apertura)
-function introSeen(){ try{ return localStorage.getItem('lc-intro')==='1' || sessionStorage.getItem('polo-intro')==='1'; }catch(e){ return false; } }
+function introSeen(){ try{ return sessionStorage.getItem('polo-intro')==='1'; }catch(e){ return false; } }
+// La intro arranca nada más abrir la app (quien ya ha entrado antes) y tapa la carga: el escudo espera a que la app
+// esté lista antes de abrirse, así no se ve la pantalla de arranque. Máximo 10 s de espera.
+function waitReady(){ return new Promise(r=>{ const t0=Date.now(), k=()=>{ if(authReady || Date.now()-t0>10000) r(); else setTimeout(k,80); }; k(); }); }
 function preload(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; if(i.complete&&i.naturalWidth) r(i); }); }
 async function playIntro(){
-  // Quien ya conoce la app (hizo la introducción guiada) tampoco la vuelve a ver
-  let known=false; try{ known=tourDone(); }catch(e){}
-  if(introSeen() || known){ try{ localStorage.setItem('lc-intro','1'); }catch(e){} return; }
-  try{ localStorage.setItem('lc-intro','1'); sessionStorage.setItem('polo-intro','1'); }catch(e){}
+  if(introSeen()) return; try{ sessionStorage.setItem('polo-intro','1'); }catch(e){}
   const el=document.createElement('div'); el.id='intro'; el.setAttribute('aria-hidden','true');
   document.body.appendChild(el); document.body.classList.add('intro-on');
   const reduce=RM.matches, low=(navigator.connection&&navigator.connection.saveData) || (navigator.hardwareConcurrency||4)<2;
   let done=false; const finish=()=>{ if(done) return; done=true; el.remove(); document.body.classList.remove('intro-on'); };
-  const skip=()=>{ if(done||el.classList.contains('i-skip')) return; el.getAnimations({subtree:true}).forEach(a=>a.cancel()); el.classList.add('i-skip'); render(); setTimeout(finish,380); };
+  const skip=()=>{ if(done||el.classList.contains('i-skip')) return; el.getAnimations({subtree:true}).forEach(a=>a.cancel()); el.classList.add('i-skip'); waitReady().then(()=>{ render(); setTimeout(finish,380); }); };
   if(reduce || low){
     el.innerHTML=`<div class="i-simple"><img src="${ASSET.crest}" alt=""><span>${esc(teamLabel())}</span></div>`;
-    el.animate([{opacity:1},{opacity:1},{opacity:0}],{duration:reduce?900:1300,easing:'ease-in-out'}).finished.then(finish); return;
+    waitReady().then(()=>{ render(); el.animate([{opacity:1},{opacity:1},{opacity:0}],{duration:reduce?900:1300,easing:'ease-in-out'}).finished.then(finish); }); return;
   }
   // Pista verde en perspectiva, dibujada al momento (no espera a ninguna descarga)
   const W=innerWidth, H=innerHeight, cx=W/2, hz=H*.16, Hk=H*.86, Wk=Math.min(W*1.05, H*1.0), LEN=23.77, WID=10.97;
@@ -113,7 +112,7 @@ async function playIntro(){
     <div class="i-ring"></div><div class="i-flash"></div>
     <button class="i-skip-btn" type="button">Saltar</button>`);
   const sh=el.querySelector('.i-shadow'); sh.style.cssText=`left:${cx-D*.55}px;top:${H/2-D*.12}px;width:${D*1.1}px;height:${D*.26}px`;
-  el.querySelector('.i-skip-btn').addEventListener('click',skip); el.addEventListener('pointerdown',skip,{once:true});   // un toque en cualquier sitio la salta
+  el.querySelector('.i-skip-btn').addEventListener('click',skip);
   const A=(s,kf,o)=>el.querySelectorAll(s).forEach(x=>x.animate(kf,{fill:'both',...o}));
   A('.i-main',kb,{duration:T,easing:'linear'});
   A('.i-shadow',ks,{duration:T,easing:'linear'});
@@ -130,13 +129,13 @@ async function playIntro(){
   A('.i-tag',[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:400,delay:TF+440,easing:'ease-out'});
   // 6. Iris: el escudo se abre y revela la app
   const TI=TF+1080;
-  setTimeout(()=>{ if(done) return; render(); const R=Math.hypot(W,H)/2+40, t0=performance.now(), dur=700, ring=el.querySelector('.i-ring');
+  setTimeout(()=>waitReady().then(()=>{ if(done) return; render(); const R=Math.hypot(W,H)/2+40, t0=performance.now(), dur=700, ring=el.querySelector('.i-ring');
     A('.i-crestwrap',[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.35)'}],{duration:480,easing:'ease-in'});
     const step=t=>{ if(done) return; const p=Math.min(1,(t-t0)/dur), e=p<.5? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2, r=e*R;
       const m=`radial-gradient(circle at 50% 50%, transparent ${r}px, #000 ${r+1.5}px)`; el.style.webkitMaskImage=m; el.style.maskImage=m;
       ring.style.width=ring.style.height=(r*2)+'px'; ring.style.opacity=String(p<.02? p*50 : 1-p*.6);
       if(p<1) requestAnimationFrame(step); else finish(); };
-    requestAnimationFrame(step); }, TI);
-  setTimeout(finish, TI+1500);
+    requestAnimationFrame(step); setTimeout(finish,1500); }), TI);
+  setTimeout(finish, TI+12000);   // red de seguridad
 }
 

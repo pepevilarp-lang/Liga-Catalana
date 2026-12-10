@@ -97,7 +97,7 @@ const ACC_G = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true
 const ACC_MARK = '<svg width="34" height="34" viewBox="0 0 48 48" fill="none" stroke="#D4F04C" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M12.5 9.5c6.5 7.5 6.5 21.5 0 29M35.5 9.5c-6.5 7.5-6.5 21.5 0 29"/></svg>';
 // Arranque: pelota que bota mientras se comprueba el acceso (aparece a los 0,35 s; si carga antes, no se llega a ver).
 // La misma marca está en index.html para verse desde el primer pintado, antes de que carguen los scripts.
-const ACC_BOOT = '<div class="acc-boot" role="status" aria-label="Cargando"><span class="acc-boot-ball"></span><span class="acc-boot-t">Lliga Catalana</span></div>';
+const ACC_BOOT = '<div class="acc-boot" role="status" aria-label="Cargando"><span class="acc-boot-ball"></span></div>';
 function accShell(inner, cls = '', key = '') {
   return `<div class="acc ${cls}" data-step="${esc(key)}"><div class="acc-lines" aria-hidden="true"></div><div class="acc-in">${inner}</div></div>`;
 }
