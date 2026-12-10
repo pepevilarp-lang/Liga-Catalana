@@ -20,11 +20,16 @@ async function notify(type,j,extra){
   }catch(e){ console.warn('notify',e); return null; }
 }
 function initPushState(){ try{ if(!('Notification' in window)) { pushState='off'; return; } pushState = Notification.permission==='denied'? 'denied' : (Notification.permission==='granted' && localStorage.getItem('polo-push')? 'on' : 'off'); }catch(e){ pushState='off'; } }
+// La librería de notificaciones (Firebase Messaging) no se carga al abrir la app: solo cuando hace falta
+let msgP=null;
+function loadMessaging(){ if(window.firebase?.messaging) return Promise.resolve(true); if(!window.firebase) return Promise.resolve(false);
+  return msgP||(msgP=new Promise(r=>{ const sc=document.createElement('script'); sc.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'; sc.onload=()=>r(!!window.firebase?.messaging); sc.onerror=()=>{ msgP=null; r(false); }; document.head.appendChild(sc); })); }
 async function enablePush(){
   if(B.mode!=='firebase') return toast('Las notificaciones funcionan en la app publicada, no en esta vista previa');
   if(!('Notification' in window) || !('serviceWorker' in navigator)) return toast(isIOS()&&!isStandalone()? 'En iPhone, instala primero la app (Compartir, Añadir a pantalla de inicio) y actívalas desde ella' : 'Este navegador no admite notificaciones');
   if(!CFG.vapidKey) return toast('Falta la clave de notificaciones (vapidKey) en config.js');
   try{
+    await loadMessaging();
     if(!firebase.messaging || !(await firebase.messaging.isSupported())) return toast('Este navegador no admite notificaciones push');
     const perm=await Notification.requestPermission(); if(perm!=='granted'){ pushState=perm==='denied'?'denied':'off'; renderQuiet(); return toast('No se han activado las notificaciones'); }
     const reg=await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
@@ -39,20 +44,24 @@ let fgOn=false;
 function listenForeground(){ if(fgOn||B.mode!=='firebase'||!window.firebase?.messaging) return; try{ firebase.messaging().onMessage(pl=>{ const d=pl.data||{}; toast((d.title||''+US+' A')+(d.body? ': '+d.body : '')); softRender(); }); fgOn=true; }catch(e){} }
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; softRender(); });
 window.addEventListener('appinstalled',()=>{ installEvt=null; toast('App instalada'); softRender(); });
-if('serviceWorker' in navigator && B.mode==='firebase' && location.protocol==='https:') navigator.serviceWorker.register('/sw.js').then(()=>{ if(Notification?.permission==='granted') listenForeground(); }).catch(()=>{});
+if('serviceWorker' in navigator && B.mode==='firebase' && location.protocol==='https:') navigator.serviceWorker.register('/sw.js').then(()=>{ if(window.Notification?.permission==='granted') setTimeout(()=>loadMessaging().then(listenForeground),2500); }).catch(()=>{});
 initPushState();
 
 /* ===================== INTRO: THE BALL OPENS THE GAME ===================== */
 const ASSET = { ball:'img/ball.webp', crest:CLUB.crest||'img/escudo.webp', crestSm:CLUB.crestSm||'img/escudo-sm.webp', court:'img/court.jpg', felt:'img/felt.jpg', fuzz:'img/fuzz.webp' };
-function introSeen(){ try{ return sessionStorage.getItem('polo-intro')==='1'; }catch(e){ return false; } }
+// La intro completa se ve una sola vez en cada dispositivo; después la app abre directamente (antes salía en cada apertura)
+function introSeen(){ try{ return localStorage.getItem('lc-intro')==='1' || sessionStorage.getItem('polo-intro')==='1'; }catch(e){ return false; } }
 function preload(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; if(i.complete&&i.naturalWidth) r(i); }); }
 async function playIntro(){
-  if(introSeen()) return; try{ sessionStorage.setItem('polo-intro','1'); }catch(e){}
+  // Quien ya conoce la app (hizo la introducción guiada) tampoco la vuelve a ver
+  let known=false; try{ known=tourDone(); }catch(e){}
+  if(introSeen() || known){ try{ localStorage.setItem('lc-intro','1'); }catch(e){} return; }
+  try{ localStorage.setItem('lc-intro','1'); sessionStorage.setItem('polo-intro','1'); }catch(e){}
   const el=document.createElement('div'); el.id='intro'; el.setAttribute('aria-hidden','true');
   document.body.appendChild(el); document.body.classList.add('intro-on');
   const reduce=RM.matches, low=(navigator.connection&&navigator.connection.saveData) || (navigator.hardwareConcurrency||4)<2;
   let done=false; const finish=()=>{ if(done) return; done=true; el.remove(); document.body.classList.remove('intro-on'); };
-  const skip=()=>{ if(done) return; el.getAnimations({subtree:true}).forEach(a=>a.cancel()); el.classList.add('i-skip'); render(); setTimeout(finish,380); };
+  const skip=()=>{ if(done||el.classList.contains('i-skip')) return; el.getAnimations({subtree:true}).forEach(a=>a.cancel()); el.classList.add('i-skip'); render(); setTimeout(finish,380); };
   if(reduce || low){
     el.innerHTML=`<div class="i-simple"><img src="${ASSET.crest}" alt=""><span>${esc(teamLabel())}</span></div>`;
     el.animate([{opacity:1},{opacity:1},{opacity:0}],{duration:reduce?900:1300,easing:'ease-in-out'}).finished.then(finish); return;
@@ -104,7 +113,7 @@ async function playIntro(){
     <div class="i-ring"></div><div class="i-flash"></div>
     <button class="i-skip-btn" type="button">Saltar</button>`);
   const sh=el.querySelector('.i-shadow'); sh.style.cssText=`left:${cx-D*.55}px;top:${H/2-D*.12}px;width:${D*1.1}px;height:${D*.26}px`;
-  el.querySelector('.i-skip-btn').addEventListener('click',skip);
+  el.querySelector('.i-skip-btn').addEventListener('click',skip); el.addEventListener('pointerdown',skip,{once:true});   // un toque en cualquier sitio la salta
   const A=(s,kf,o)=>el.querySelectorAll(s).forEach(x=>x.animate(kf,{fill:'both',...o}));
   A('.i-main',kb,{duration:T,easing:'linear'});
   A('.i-shadow',ks,{duration:T,easing:'linear'});
