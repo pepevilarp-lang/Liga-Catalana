@@ -165,7 +165,7 @@ const HOME_CSS = `
 @media (prefers-reduced-motion: reduce){.hx-steps .now i,.hx-ball{animation:none}.hx-ring .fg,.hx-wr .fg{transition:none}}
 `;
 function ensureHomeCss(){ if(document.getElementById('hx-css')) return; const st=document.createElement('style'); st.id='hx-css'; st.textContent=HOME_CSS; document.head.appendChild(st); }
-const CSS_VERSION='20261108';
+const CSS_VERSION='20261210';
 function checkCssVersion(){ if(ui.cssChecked) return; ui.cssChecked=true; try{ const v=getComputedStyle(document.documentElement).getPropertyValue('--polo-css').trim().replace(/["']/g,''); if(v!==CSS_VERSION && (isAdmin||canManage)) setTimeout(()=>toast('Aviso para el administrador: falta subir el styles.css nuevo a GitHub; algunas pantallas pueden verse sin diseño.'),1500); }catch(e){} }
 
 function vInicio(){
@@ -256,7 +256,7 @@ function mvpCard(j){
 function momentsList(){
   const items=[];
   playedJornadas().slice().reverse().forEach(j=>{ if(!poloFix(j)) return; const c=cronica(j), p=S.published[jid(j)], t=tie(j);
-    if(t?.moment) items.push({j,t:t.moment,s:'Momento de la jornada'}); if(p?.mvp) items.push({j,t:`${pname(p.mvp)}, MVP de la jornada ${j}.`,s:'Votación del equipo'}); if(c) items.push({j,t:c.txt,s:'Crónica automática'}); });
+    if(t?.moment) items.push({j,t:t.moment,s:'Momento de la jornada'}); if(p?.mvp) items.push({j,t:`${pname(p.mvp)}, MVP de la jornada ${j}.`,s:'Votación del equipo'}); const st=storyPub(j); if(st) items.push({j,t:st.title,s:'Crónica'}); else if(c) items.push({j,t:c.txt,s:'Crónica automática'}); });
   if(!items.length) return `<div class="empty">Aquí aparecerán las crónicas, los MVP y los momentos de cada jornada.</div>`;
   return `<ul class="insights stagger">${items.slice(0,6).map(i=>`<li><a href="#jornada-${i.j}" style="text-decoration:none">${esc(i.t)}</a><small>J${i.j}, ${esc(i.s)}</small></li>`).join('')}</ul>`;
 }
@@ -293,7 +293,7 @@ function vJornada(j){
     <h1 style="margin-top:14px">Jornada ${j}</h1><p class="lede">${esc(fdate(poloFix(j)||fs[0],{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}, ${esc((poloFix(j)||fs[0]).time)} h ${movedTag(poloFix(j))}</p></div>`;
   if(!pf) h+=`<section class="sec"><div class="empty">El ${US} descansa en esta jornada.</div></section>`;
   else { const p=persp(pf), c=cronica(j), t=tie(j);
-    h+=`<section class="sec">${scoreboard(pf,true)}${c?`<p class="cronica">${esc(c.txt)}<small>Crónica generada a partir de los resultados confirmados.${c.partial?' Faltan los resultados individuales.':''}</small></p>`:''}</section>`;
+    h+=`<section class="sec">${scoreboard(pf,true)}${storyPub(j)? storyCard(j) : c?`<p class="cronica">${esc(c.txt)}<small>Crónica generada a partir de los resultados confirmados.${c.partial?' Faltan los resultados individuales.':''}</small></p>`:''}</section>`;
     if(isPlayed(pf)) h+=`<section class="sec">${mvpCard(j)}${t?.moment?`<p class="cronica" style="font-size:1rem"><b>Momento de la jornada.</b> ${esc(t.moment)}</p>`:''}</section>`;
     const pst=posters(j);
     if(lineupVisible(j) && lineupList(j).length) h+=`<section class="sec"><div class="sec-h"><h2>Convocatoria</h2>${canManage&&!t.lineupPub?'<span class="muted small">Borrador, solo la ven los administradores</span>':''}</div>${lineupStrip(j)}<div class="row" style="margin-top:14px"><button class="btn" data-act="poster-open" data-j="${j}">Ver el cartel</button>${canManage?`<button class="btn ghost sm" data-act="go-admin" data-j="${j}" data-t="conv">Editar</button>`:''}</div></section>`;

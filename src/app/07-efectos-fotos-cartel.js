@@ -68,9 +68,9 @@ function stageClose(){ stageTimers.forEach(clearTimeout); const st=$('.stage'); 
 /* ===================== FOTOS: subir, recortar y encuadrar ===================== */
 let crop=null;
 function openCropper(target, pick){
-  const team=target==='_team', aspect=team? 16/9 : 3/4, outW=team? 1600 : 600, outH=Math.round(outW/aspect);
+  const team=isWidePhoto(target), match=String(target).startsWith('_m-'), aspect=team? 16/9 : 3/4, outW=team? 1600 : 600, outH=Math.round(outW/aspect);
   let m=$('.cropper'); if(!m){ m=document.createElement('div'); m.className='cropper'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); document.body.appendChild(m); }
-  m.innerHTML=`<div class="cbox"><div class="row" style="justify-content:space-between"><b>${team?'Foto del equipo':'Foto de '+esc(pname(target))}</b><button class="iconbtn" data-act="crop-close" aria-label="Cerrar">✕</button></div>
+  m.innerHTML=`<div class="cbox"><div class="row" style="justify-content:space-between"><b>${match?'Foto de la eliminatoria':team?'Foto del equipo':'Foto de '+esc(pname(target))}</b><button class="iconbtn" data-act="crop-close" aria-label="Cerrar">✕</button></div>
     <div class="cview" style="aspect-ratio:${aspect}"><canvas></canvas>${team?'':'<span class="cguide"></span>'}<p class="chint">Elige una imagen</p></div>
     <label class="f">Zoom</label><input type="range" min="1" max="4" step="0.01" value="1" class="czoom">
     <p class="muted small" style="margin:6px 0 0">Arrastra para encuadrar. ${team?'Formato 16:9.':'Formato vertical 3:4: deja la cara en el tercio superior; los círculos usan esa zona.'}</p>
@@ -92,12 +92,14 @@ function openCropper(target, pick){
   cv.onwheel=e=>{ e.preventDefault(); zoom.value=Math.min(4,Math.max(1,+zoom.value-e.deltaY*.002)); zoom.oninput(); };
   if(photos[target]?.d && !pick) setTimeout(()=>load(photos[target].d),30); else file.click();
 }
+// Fotos apaisadas (16:9, 1600 px): la del equipo y la de cada eliminatoria (crónica)
+function isWidePhoto(id){ return id==='_team' || String(id).startsWith('_m-'); }
 function closeCropper(){ $('.cropper')?.classList.remove('on'); document.body.style.overflow=''; crop=null; }
 async function saveCrop(){
   if(!crop?.img) return; const o=document.createElement('canvas'); o.width=crop.outW; o.height=crop.outH; const g=o.getContext('2d'), k=crop.outW/crop.vw, s=Math.max(crop.vw/crop.img.width,crop.vh/crop.img.height)*crop.z;
   g.fillStyle='#0A2A20'; g.fillRect(0,0,o.width,o.height); g.imageSmoothingQuality='high'; g.drawImage(crop.img,crop.ox*k,crop.oy*k,crop.img.width*s*k,crop.img.height*s*k);
   const target=crop.target; closeCropper();
-  await photoStore(target, o, target==='_team');
+  await photoStore(target, o, isWidePhoto(target));
 }
 
 /* ===================== CARTEL DE CONVOCATORIA ===================== */
@@ -125,7 +127,7 @@ async function photosOptimize(){
   const ids=Object.keys(photos).filter(id=>{ const p=photos[id]; return p?.d && String(p.d).startsWith('data:') && (!p.t || p.d.length>300000 || photoCdn); });
   if(!ids.length) return toast('Todas las fotos ya están optimizadas');
   ui.photoOpt={n:0, of:ids.length}; renderQuiet();
-  for(const id of ids){ const im=await loadImg(photos[id].d); if(im){ const c=scaledCanvas(im, Math.min(im.width, id==='_team'?1600:600)); await photoStore(id, c, id==='_team'); } ui.photoOpt.n++; renderQuiet(); }
+  for(const id of ids){ const im=await loadImg(photos[id].d); if(im){ const c=scaledCanvas(im, Math.min(im.width, isWidePhoto(id)?1600:600)); await photoStore(id, c, isWidePhoto(id)); } ui.photoOpt.n++; renderQuiet(); }
   ui.photoOpt=null; renderQuiet(); toast(`Fotos optimizadas: ${ids.length}`); }
 function photoOptCard(){ if(!canClub()) return ''; const big=Object.values(photos).filter(p=>p?.d && String(p.d).startsWith('data:'));
   const kb=Math.round(big.reduce((a,p)=>a+String(p.d).length*.75,0)/1024); if(!big.length && !ui.photoOpt) return '';
