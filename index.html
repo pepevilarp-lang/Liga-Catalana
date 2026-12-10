@@ -13,6 +13,9 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Lliga Catalana">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
@@ -33,7 +36,7 @@
     </div>
   </div>
 </header>
-<main id="app"><div class="page"><div class="acc"><div class="acc-lines" aria-hidden="true"></div><div class="acc-in"><div class="acc-boot" role="status" aria-label="Cargando"><span class="acc-boot-ball"></span><span class="acc-boot-t">Lliga Catalana</span></div></div></div></div></main>
+<main id="app"><div class="page"><div class="acc"><div class="acc-lines" aria-hidden="true"></div><div class="acc-in"><div class="acc-boot" role="status" aria-label="Cargando"><span class="acc-boot-ball"></span></div></div></div></div></main>
 <nav class="tabbar" aria-label="Secciones">
   <a href="#inicio" data-nav="inicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
   <a href="#clasificacion" data-nav="clasificacion"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a3 3 0 0 0 4 3M19 5h2v2a3 3 0 0 1-4 3M12 13v4M8 21h8M9 17h6"/></svg>Clasif.</a>
@@ -48,7 +51,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <!-- /FIREBASE -->
 <script src="config.js"></script>
 <script src="analytics.js"></script>

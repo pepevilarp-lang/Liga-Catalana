@@ -20,11 +20,16 @@ async function notify(type,j,extra){
   }catch(e){ console.warn('notify',e); return null; }
 }
 function initPushState(){ try{ if(!('Notification' in window)) { pushState='off'; return; } pushState = Notification.permission==='denied'? 'denied' : (Notification.permission==='granted' && localStorage.getItem('polo-push')? 'on' : 'off'); }catch(e){ pushState='off'; } }
+// La librería de notificaciones (Firebase Messaging) no se carga al abrir la app: solo cuando hace falta
+let msgP=null;
+function loadMessaging(){ if(window.firebase?.messaging) return Promise.resolve(true); if(!window.firebase) return Promise.resolve(false);
+  return msgP||(msgP=new Promise(r=>{ const sc=document.createElement('script'); sc.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'; sc.onload=()=>r(!!window.firebase?.messaging); sc.onerror=()=>{ msgP=null; r(false); }; document.head.appendChild(sc); })); }
 async function enablePush(){
   if(B.mode!=='firebase') return toast('Las notificaciones funcionan en la app publicada, no en esta vista previa');
   if(!('Notification' in window) || !('serviceWorker' in navigator)) return toast(isIOS()&&!isStandalone()? 'En iPhone, instala primero la app (Compartir, Añadir a pantalla de inicio) y actívalas desde ella' : 'Este navegador no admite notificaciones');
   if(!CFG.vapidKey) return toast('Falta la clave de notificaciones (vapidKey) en config.js');
   try{
+    await loadMessaging();
     if(!firebase.messaging || !(await firebase.messaging.isSupported())) return toast('Este navegador no admite notificaciones push');
     const perm=await Notification.requestPermission(); if(perm!=='granted'){ pushState=perm==='denied'?'denied':'off'; renderQuiet(); return toast('No se han activado las notificaciones'); }
     const reg=await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
@@ -39,12 +44,15 @@ let fgOn=false;
 function listenForeground(){ if(fgOn||B.mode!=='firebase'||!window.firebase?.messaging) return; try{ firebase.messaging().onMessage(pl=>{ const d=pl.data||{}; toast((d.title||''+US+' A')+(d.body? ': '+d.body : '')); softRender(); }); fgOn=true; }catch(e){} }
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; softRender(); });
 window.addEventListener('appinstalled',()=>{ installEvt=null; toast('App instalada'); softRender(); });
-if('serviceWorker' in navigator && B.mode==='firebase' && location.protocol==='https:') navigator.serviceWorker.register('/sw.js').then(()=>{ if(Notification?.permission==='granted') listenForeground(); }).catch(()=>{});
+if('serviceWorker' in navigator && B.mode==='firebase' && location.protocol==='https:') navigator.serviceWorker.register('/sw.js').then(()=>{ if(window.Notification?.permission==='granted') setTimeout(()=>loadMessaging().then(listenForeground),2500); }).catch(()=>{});
 initPushState();
 
 /* ===================== INTRO: THE BALL OPENS THE GAME ===================== */
 const ASSET = { ball:'img/ball.webp', crest:CLUB.crest||'img/escudo.webp', crestSm:CLUB.crestSm||'img/escudo-sm.webp', court:'img/court.jpg', felt:'img/felt.jpg', fuzz:'img/fuzz.webp' };
 function introSeen(){ try{ return sessionStorage.getItem('polo-intro')==='1'; }catch(e){ return false; } }
+// La intro arranca nada más abrir la app (quien ya ha entrado antes) y tapa la carga: el escudo espera a que la app
+// esté lista antes de abrirse, así no se ve la pantalla de arranque. Máximo 10 s de espera.
+function waitReady(){ return new Promise(r=>{ const t0=Date.now(), k=()=>{ if(authReady || Date.now()-t0>10000) r(); else setTimeout(k,80); }; k(); }); }
 function preload(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; if(i.complete&&i.naturalWidth) r(i); }); }
 async function playIntro(){
   if(introSeen()) return; try{ sessionStorage.setItem('polo-intro','1'); }catch(e){}
@@ -52,10 +60,10 @@ async function playIntro(){
   document.body.appendChild(el); document.body.classList.add('intro-on');
   const reduce=RM.matches, low=(navigator.connection&&navigator.connection.saveData) || (navigator.hardwareConcurrency||4)<2;
   let done=false; const finish=()=>{ if(done) return; done=true; el.remove(); document.body.classList.remove('intro-on'); };
-  const skip=()=>{ if(done) return; el.getAnimations({subtree:true}).forEach(a=>a.cancel()); el.classList.add('i-skip'); render(); setTimeout(finish,380); };
+  const skip=()=>{ if(done||el.classList.contains('i-skip')) return; el.getAnimations({subtree:true}).forEach(a=>a.cancel()); el.classList.add('i-skip'); waitReady().then(()=>{ render(); setTimeout(finish,380); }); };
   if(reduce || low){
     el.innerHTML=`<div class="i-simple"><img src="${ASSET.crest}" alt=""><span>${esc(teamLabel())}</span></div>`;
-    el.animate([{opacity:1},{opacity:1},{opacity:0}],{duration:reduce?900:1300,easing:'ease-in-out'}).finished.then(finish); return;
+    waitReady().then(()=>{ render(); el.animate([{opacity:1},{opacity:1},{opacity:0}],{duration:reduce?900:1300,easing:'ease-in-out'}).finished.then(finish); }); return;
   }
   // Pista verde en perspectiva, dibujada al momento (no espera a ninguna descarga)
   const W=innerWidth, H=innerHeight, cx=W/2, hz=H*.16, Hk=H*.86, Wk=Math.min(W*1.05, H*1.0), LEN=23.77, WID=10.97;
@@ -121,13 +129,13 @@ async function playIntro(){
   A('.i-tag',[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:400,delay:TF+440,easing:'ease-out'});
   // 6. Iris: el escudo se abre y revela la app
   const TI=TF+1080;
-  setTimeout(()=>{ if(done) return; render(); const R=Math.hypot(W,H)/2+40, t0=performance.now(), dur=700, ring=el.querySelector('.i-ring');
+  setTimeout(()=>waitReady().then(()=>{ if(done) return; render(); const R=Math.hypot(W,H)/2+40, t0=performance.now(), dur=700, ring=el.querySelector('.i-ring');
     A('.i-crestwrap',[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.35)'}],{duration:480,easing:'ease-in'});
     const step=t=>{ if(done) return; const p=Math.min(1,(t-t0)/dur), e=p<.5? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2, r=e*R;
       const m=`radial-gradient(circle at 50% 50%, transparent ${r}px, #000 ${r+1.5}px)`; el.style.webkitMaskImage=m; el.style.maskImage=m;
       ring.style.width=ring.style.height=(r*2)+'px'; ring.style.opacity=String(p<.02? p*50 : 1-p*.6);
       if(p<1) requestAnimationFrame(step); else finish(); };
-    requestAnimationFrame(step); }, TI);
-  setTimeout(finish, TI+1500);
+    requestAnimationFrame(step); setTimeout(finish,1500); }), TI);
+  setTimeout(finish, TI+12000);   // red de seguridad
 }
 
