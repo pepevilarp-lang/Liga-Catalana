@@ -44,6 +44,7 @@ document.addEventListener('click', async e=>{
   const pl=e.target.closest('[data-player]'); if(pl){ e.preventDefault(); stageClose(); openSheet(pl.dataset.player); return; }
   const pr=e.target.closest('[data-present]'); if(pr){ const [j,i]=pr.dataset.present.split(':').map(Number); present(j,i); return; }
   const el=e.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act;
+  if(a.startsWith('story-') && storyAct(a,el)) return;   // crónica de la jornada: 17-cronica.js
   if(a==='signin') B.signIn();
   else if(a==='signout'){ closeSheet(); ACC.menu=true; ACC.menuState='confirm'; accMenuDraw(); }
   else if(a==='me'){ if(authUser) accMenuToggle(); }

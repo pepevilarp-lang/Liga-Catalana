@@ -52,6 +52,7 @@ B.onAuth(async u=>{
   unsubAll(); dataSubs.forEach(x=>{ try{x()}catch(e){} }); dataSubs=[];
   authUser=u; me=null; isAdmin=false; adminSkip=false; claims={}; avail={}; picks={}; ballots={}; myBallot=null; S=seed();
   ACC.priv=undefined; ACC.ctx=null; ACC.capTeams=null; ACC.capKey=''; ACC.req=undefined; ACC.member=null; ACC.memberOf={}; ACC.menu=false; accMenuDraw();
+  try{ u? localStorage.setItem('lc-signed','1') : localStorage.removeItem('lc-signed'); }catch(e){}   // la próxima vez, la intro sale al instante
   if(!u){ authReady=true; render(); return; }
   // Arranque en paralelo (antes eran ~10 lecturas en fila y la pantalla de inicio se quedaba vacía 3-4 s).
   // accLoadBrand fija la raíz de datos del club (migrado o no): lo que depende de ella espera a brandP.
@@ -69,5 +70,6 @@ B.onAuth(async u=>{
     if(nm && B.mode==='firebase' && !B.root()){ try{ const c=await B.getDoc('claims/'+nm); if(!c || c.uid!==u.uid) nm=null; }catch(e){ nm=null; } }   // ficha desvinculada por la gestión if(nm!==me || first) watchClaims(nm);
     if(nm!==me || first){ const was=first; first=false; me=nm; subscribeData(); watchMine(); authReady=true; render(); if(was && (me || isManager || isAdmin) && !ACC.flow) playIntro();   /* con un recorrido de entrada en curso, la intro sale al entrar (accFinish) */ } else softRender(); }));
 });
-lastRoute=route(); render();   // la intro con el escudo del club se reproduce al entrar (B.onAuth), no antes
+lastRoute=route(); render();
+try{ if(localStorage.getItem('lc-signed')==='1' && B.mode==='firebase') playIntro(); }catch(e){}   // con sesión guardada, la pelota tapa la carga desde el primer instante   // la intro con el escudo del club se reproduce al entrar (B.onAuth), no antes
 

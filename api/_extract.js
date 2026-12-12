@@ -138,6 +138,51 @@ const FORBIDDEN = /licen|nacim|birth|dni|nif|phone|tel[eé]f|email|correo/i;
 function scrub(x) { if (Array.isArray(x)) return x.map(scrub); if (x && typeof x === 'object') { const o = {}; for (const [k, v] of Object.entries(x)) if (!FORBIDDEN.test(k)) o[k] = scrub(v); return o; } return x; }
 function clampConf(x) { if (Array.isArray(x)) x.forEach(clampConf); else if (x && typeof x === 'object') { if ('confidence' in x) { const c = +x.confidence; x.confidence = isFinite(c) ? Math.max(0, Math.min(1, c)) : 0.5; } Object.values(x).forEach(clampConf); } return x; }
 
+// ===== Crónica de una eliminatoria (la voz de la sección) =====
+// La app envía solo los hechos de la jornada (resultados confirmados, MVP, clasificación). La IA redacta; el capitán
+// revisa y publica desde la app. Comparte el tope diario de usos de IA con la lectura de documentos.
+const CRONICA = `Eres quien escribe las crónicas de la sección de tenis de un club, para su app y sus redes.
+Escribes la crónica breve de una eliminatoria de la Lliga Catalana de tenis por equipos (Federació Catalana de Tennis).
+REGLAS OBLIGATORIAS:
+- Devuelve SOLO un objeto JSON: {"kicker": string, "title": string, "text": string}.
+- Usa ÚNICAMENTE los datos que te dan. No inventes ambiente, público, clima, lesiones, declaraciones ni detalles de juego.
+- "kicker": antetítulo de 2 a 4 palabras, máximo 32 caracteres (por ejemplo "Remontada en el dobles", "Pleno en casa").
+- "title": titular de máximo 70 caracteres, con fuerza pero sin exagerar. Sin comillas ni punto final.
+- "text": de 2 a 4 frases, máximo 420 caracteres, en tercera persona. Nombra a los jugadores tal cual aparecen.
+  Destaca lo que da historia: un dobles decisivo, una remontada, un partido a tres sets, la racha, un cambio en la clasificación, el MVP o la nota del capitán.
+- RESPETO, SIEMPRE: el texto lo leen compañeros, rivales y el club. Trata al rival por su nombre y con respeto; en una
+  derrota reconoce su mérito y destaca lo positivo del equipo; en una victoria celebra sin menospreciar a nadie.
+  Nunca critiques ni señales a un jugador (tampoco al que pierde su partido), ni hables de errores, fallos o nervios.
+- Prohibido el lenguaje de choque o de tópico: "a domicilio", "arrasa", "paliza", "aplasta", "humilla", "barre", "rodillo",
+  "cae con claridad", "batacazo", "vapulea", "sin piedad", "gesta", "épico". Escribe con naturalidad, como un buen periodista local.
+- "frases_del_equipo" son frases que han publicado los jugadores en la app. Puedes citar como mucho una, literal y entre
+  comillas latinas («»), atribuida a su autor, solo si aporta y es respetuosa. No las cambies ni las inventes.
+- Tono: cercano y con energía si se gana; sereno y constructivo si se pierde.
+- Español de España. Sin emojis, sin hashtags, sin exclamaciones.`;
+const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
+function cleanFacts(x, depth = 0) {
+  if (depth > 4) return null;
+  if (Array.isArray(x)) return x.slice(0, 8).map(v => cleanFacts(v, depth + 1));
+  if (x && typeof x === 'object') { const o = {}; Object.entries(x).slice(0, 24).forEach(([k, v]) => { if (/^[\w]{1,40}$/.test(k)) o[k] = cleanFacts(v, depth + 1); }); return o; }
+  if (typeof x === 'string') return x.slice(0, 300);
+  return typeof x === 'number' || typeof x === 'boolean' || x === null ? x : null;
+}
+async function cronica(res, db, auth, facts) {
+  if (!facts || typeof facts !== 'object') return res.status(400).json({ error: 'Faltan los datos de la jornada' });
+  if (db) {
+    const limit = +process.env.AI_DAILY_LIMIT || 150, day = new Date().toISOString().slice(0, 10), ref = db.doc('aiUsage/' + day);
+    const n = await db.runTransaction(async t => { const s = await t.get(ref); const c = (s.exists ? s.data().n : 0) + 1; if (c > limit) return -1; t.set(ref, { n: c, at: Date.now() }, { merge: true }); return c; });
+    if (n < 0) return res.status(429).json({ error: 'Se ha alcanzado el tope diario de usos de la IA (' + limit + ')' });
+  }
+  const out = await ai.extractJSON(CRONICA, 'Datos de la eliminatoria (JSON):\n' + JSON.stringify(cleanFacts(facts)), []);
+  const d = out.data || {}, data = { kicker: clip(d.kicker, 40), title: clip(d.title, 80).replace(/[.]$/, ''), text: clip(d.text, 600) };
+  // Red de seguridad: si aun así se cuela una expresión de las prohibidas, se suaviza
+  const SOFT = [[/\ba domicilio\b/gi, 'fuera de casa'], [/\barrasa(r|ndo)?\b/gi, 'gana'], [/\bpaliza\b/gi, 'victoria clara'], [/\baplasta\b/gi, 'gana'], [/\bcae con claridad\b/gi, 'pierde'], [/\bbatacazo\b/gi, 'derrota']];
+  for (const k of ['kicker', 'title', 'text']) SOFT.forEach(([re, w]) => { data[k] = data[k].replace(re, w); });
+  if (!data.title || !data.text) return res.status(502).json({ error: 'La IA no ha devuelto una crónica válida' });
+  return res.status(200).json({ data, provider: out.provider, model: out.model });
+}
+
 module.exports = async (req, res) => {
   const { extractJSON, provider } = ai;
   if (req.method === 'GET') {   // estado de la configuración (sin datos sensibles)
@@ -149,7 +194,8 @@ module.exports = async (req, res) => {
     const auth = await authorize(req), db = auth.db;
 
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const kind = String(body.kind || ''); if (!SCHEMAS[kind]) return res.status(400).json({ error: 'Tipo de documento no admitido para lectura automática' });
+    const kind = String(body.kind || ''); if (!SCHEMAS[kind] && kind !== 'cronica') return res.status(400).json({ error: 'Tipo de documento no admitido para lectura automática' });
+    if (kind === 'cronica') return await cronica(res, db, auth, body.facts);
     const text = String(body.text || '').slice(0, 60000);
     let images = (Array.isArray(body.images) ? body.images : []).filter(x => /^data:image\/(jpeg|png|webp);base64,/.test(x)).slice(0, 5);
     let total = 0; images = images.filter(x => (total += x.length) < 3.6e6);   // Groq admite hasta 4 MB en base64 por petición

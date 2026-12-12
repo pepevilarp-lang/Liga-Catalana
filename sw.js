@@ -36,6 +36,11 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Pro
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || u.pathname.startsWith('/_vercel/')) return;   // analítica de Vercel: siempre directa
+  // Imágenes e iconos: primero la copia guardada (no cambian dentro de una versión; cada versión estrena caché)
+  if (/^\/(img|icons)\//.test(u.pathname)) {
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); return r; })));
+    return;
+  }
   e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); return r; })
     .catch(() => caches.match(e.request).then(r => r || caches.match('/index.html'))));
 });
