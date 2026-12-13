@@ -2,7 +2,7 @@
    ENCUESTA POSTPARTIDO · pantalla completa, una pregunta por pantalla (como en La Americana Legends Cup)
    - Primero la ficha de cada partido que ha jugado (individual o dobles): rival, cómo juega, cómo te viste,
      tus golpes, su juego, cómo compite, tu físico y qué decidió. Después la pista y el tiempo.
-   - Al final, las preguntas del equipo (S.survey.questions).
+   - 10 preguntas en total: 8 sobre su individual y su rival, y 2 de condiciones (pista y tiempo).
    - Mismos datos que antes: se guarda en seasons/<temp>/ballots/<pid>.j.<jornada> = {a, x, at}.
      Los informes (scout.js) no cambian.
    - Las valoraciones de 1 a 5 y de 1 a 10 avanzan solas al elegir.
@@ -16,7 +16,7 @@ function esSteps(j, onlyX){
   const st=[];
   ixMyRubbers(j).forEach(({i})=>['riv','est','rend','mine','his','cab','fis','fac'].forEach(k=>st.push({k,i})));
   if(st.length) st.push({k:'pista'},{k:'clima'});
-  if(!onlyX) surveyQuestions().filter(q=>!(st.length && IX_DUP.has(q.id))).forEach(q=>st.push({k:'q',q}));
+  // Sin preguntas del equipo: 8 sobre su partido y su rival + pista y tiempo = 10
   return st;
 }
 function esOpen(j, onlyX){

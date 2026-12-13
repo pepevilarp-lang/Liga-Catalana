@@ -103,7 +103,7 @@ function ixClean(x){ if(!x||!x.m) return null; const out={v:1,m:{},pista:ixArr(x
   Object.entries(x.m).forEach(([i,m])=>{ const c={}; ['riv','hand','rend','fis','cab'].forEach(k=>{ if(m[k]) c[k]=String(m[k]).slice(0,60); }); ['est','mc','lc','rd','rw','fac'].forEach(k=>{ const a=ixArr(m[k]); if(a.length) c[k]=a; }); out.m[i]=c; });
   return out; }
 const ixBaseQs = () => ui.survey?.onlyX? [] : surveyQuestions().filter(q=>!(ui.survey?.xs?.length && IX_DUP.has(q.id)));
-const ixQCount = j => { const xs=ixSteps(j).length; return xs + surveyQuestions().filter(q=>!(xs && IX_DUP.has(q.id))).length; };
+const ixQCount = j => typeof esSteps==='function'? esSteps(j,false).length : ixSteps(j).length;   // la encuesta ya no lleva preguntas del equipo
 
 function ixChips(field, list, tgt, r, multi){ const cur=ixArr(tgt[field]);
   return `<div class="ix-opts">${list.map(v=>{ const on=cur.includes(v); return `<button type="button" class="ix-o${on?' on':''}" data-ix="${multi?'tog':'one'}" data-f="${field}" data-r="${r??''}" data-v="${esc(v)}" aria-pressed="${on}">${esc(v)}</button>`; }).join('')}</div>`; }
