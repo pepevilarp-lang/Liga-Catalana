@@ -14,6 +14,7 @@ const ROUTES = {
   'wa-webhook': () => require('./_wa-webhook.js'),
   'client-error': () => require('./_client-error.js'),
   'photo': () => require('./_photo.js'),
+  'avail-reply': () => require('./_reply.js'),
 };
 module.exports = async (req, res) => {
   const fn = String((req.query && req.query.fn) || '').replace(/[^a-z-]/g, '');

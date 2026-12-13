@@ -8,14 +8,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const BAD = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument'];
 
 // doc(path) devuelve la referencia real (traduce la ruta del club). pids: fichas destino.
-async function pushTo(A, doc, pids, data) {
+// data: lo común a todos; per(pid): lo propio de cada jugador (p. ej. su enlace de respuesta). Todo texto.
+async function pushTo(A, doc, pids, data, per) {
   const tokens = [], owner = {};
   const docs = await Promise.all(pids.map(p => doc('pushTokens/' + p).get()));
   docs.forEach((d, i) => (d.exists ? d.data().tokens || [] : []).forEach(t => { tokens.push(t); owner[t] = pids[i]; }));
   const bad = [], ok = new Set();
+  const webpush = { headers: { Urgency: 'high', TTL: '86400' } };
   for (let i = 0; i < tokens.length; i += 500) {
     const chunk = tokens.slice(i, i + 500);
-    const r = await A.messaging().sendEachForMulticast({ tokens: chunk, data, webpush: { headers: { Urgency: 'high', TTL: '86400' } } });
+    const r = per ? await A.messaging().sendEach(chunk.map(token => ({ token, data: { ...data, ...per(owner[token]) }, webpush })))
+                  : await A.messaging().sendEachForMulticast({ tokens: chunk, data, webpush });
     r.responses.forEach((x, n) => { if (x.success) ok.add(owner[chunk[n]]); else if (BAD.includes(x.error && x.error.code)) bad.push(chunk[n]); });
   }
   await Promise.all(bad.map(t => doc('pushTokens/' + owner[t]).update({ tokens: A.firestore.FieldValue.arrayRemove(t) }).catch(() => {})));
@@ -73,7 +76,15 @@ async function deliver(A, doc, pids, msg, opts = {}) {
   pids = [...new Set(pids.filter(Boolean))];
   const res = { recipients: pids.length, push: 0, whatsapp: 0, email: 0, none: 0, failed: [] };
   if (!pids.length) return res;
-  const reached = await pushTo(A, doc, pids, { title: msg.title, body: msg.body, url: msg.url, tag: msg.tag || 'aviso' }).catch(() => new Set());
+  // Disponibilidad («avail-jN», «availRem-jN»): cada jugador recibe su código para responder en un toque, sin iniciar
+  // sesión (api/_reply.js). En la notificación, botones «Puedo / No puedo» (Android y ordenador); el enlace abre la
+  // pantalla de respuesta (reply.js), también en el correo.
+  const av = /^(avail|availRem)-j(\d+)$/.exec(msg.tag || ''), wa = opts.wa || {};
+  const tok = av && wa.season ? (p => require('./_reply.js').token(wa.club, wa.season, +av[2], p)) : null;
+  const urlFor = p => { if (!tok) return msg.url; const u = String(msg.url || ''), h = u.indexOf('#'), b = h < 0 ? u : u.slice(0, h);
+    return b.replace(/\/?$/, '/') + '?r=' + tok(p) + (h < 0 ? '' : u.slice(h)); };
+  const reached = await pushTo(A, doc, pids, { title: msg.title, body: msg.body, url: msg.url, tag: msg.tag || 'aviso' },
+    tok ? (p => ({ url: urlFor(p), act: 'avail', t: tok(p), j: av[2] })) : null).catch(() => new Set());
   res.push = reached.size;
   const waOk = await waTo(doc, pids.filter(p => !reached.has(p)), msg, opts).catch(() => new Set());
   res.whatsapp = waOk.size;
@@ -86,8 +97,8 @@ async function deliver(A, doc, pids, msg, opts = {}) {
       const first = String((opts.names || {})[p] || '').split(' ')[0];
       try {
         await mail.sendMail({ to: [em[p]], fromName: (opts.team || 'Lliga Catalana') + ' · Lliga Catalana', subject: msg.title,
-          text: [first ? `Hola ${first},` : 'Hola,', '', msg.body, ...(msg.lines || []), '', (msg.cta || 'Abrir en la app') + ': ' + msg.url, ...(msg.links || []).map(l => l.t + ': ' + l.url)].join('\n'),
-          html: mailHtml({ title: msg.title, lines: [first ? `Hola ${first},` : 'Hola,', msg.body, ...(msg.lines || [])], cta: msg.cta || 'Abrir en la app', url: msg.url, team: opts.team || 'Lliga Catalana', color: opts.color, links: msg.links }) });
+          text: [first ? `Hola ${first},` : 'Hola,', '', msg.body, ...(msg.lines || []), '', (msg.cta || 'Abrir en la app') + ': ' + urlFor(p), ...(msg.links || []).map(l => l.t + ': ' + l.url)].join('\n'),
+          html: mailHtml({ title: msg.title, lines: [first ? `Hola ${first},` : 'Hola,', msg.body, ...(msg.lines || [])], cta: msg.cta || 'Abrir en la app', url: urlFor(p), team: opts.team || 'Lliga Catalana', color: opts.color, links: msg.links }) });
         res.email++;
       } catch (e) { res.failed.push(p); }
     }
