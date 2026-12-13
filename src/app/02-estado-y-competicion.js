@@ -126,10 +126,12 @@ function lineupList(j){ const t=tie(j); if(!t) return []; const order=[]; const 
 const relTime = ts => { if(!ts) return ''; const m=Math.round((Date.now()-ts)/6e4); if(m<1) return 'ahora'; if(m<60) return 'hace '+m+' min'; const h=Math.round(m/60); if(h<24) return 'hace '+h+' h'; const d=Math.round(h/24); return d===1? 'ayer' : 'hace '+d+' días'; };
 const fmtDT = d => d? d.toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}) : '';
 function participants(j){ const t=tie(j); const played=new Set(); (t?.rubbers||[]).forEach(r=>{ if(rubberCalc(r).res && !isWO(r)) (r.polo||[]).forEach(p=>played.add(p)); }); return played.size? [...played] : convocados(j); }
+// La encuesta postpartido, de momento, solo para quien ha jugado un individual (con resultado, sin W.O.)
+function surveyPlayers(j){ const t=tie(j), out=new Set(); (t?.rubbers||[]).forEach(r=>{ if(r.type==='S' && rubberCalc(r).res && !isWO(r)) (r.polo||[]).forEach(p=>out.add(p)); }); return [...out]; }
 function pendingSurveys(){
   if(!me) return [];
   return playedJornadas().filter(j=>{ const f=poloFix(j); if(!f) return false; const k=jid(j);
-    return !S.survey.closed?.[k] && tie(j) && participants(j).includes(me) && (!myBallot?.j?.[k] || ixFichaPending(j)); });
+    return !S.survey.closed?.[k] && tie(j) && surveyPlayers(j).includes(me) && (!myBallot?.j?.[k] || ixFichaPending(j)); });
 }
 
 /* ---------- Estadísticas ---------- */

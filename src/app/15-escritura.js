@@ -67,7 +67,7 @@ document.addEventListener('click', async e=>{
     avail[me]=next; renderQuiet(); try{ navigator.vibrate?.(el.dataset.v==='yes'? [10,40,14] : 10); }catch(e){} if(!ui.instAfterAvail){ ui.instAfterAvail=true; window.maybeInstallSheet?.('avail'); } if(el.dataset.v==='yes'){ const b=el.getBoundingClientRect(); confetti(b.left+b.width/2,b.top,40); }
     await safe(()=>B.set(SEASON_PATH+'/avail/'+me,next), el.dataset.v==='yes'?'Apuntado: juegas':'Anotado: no puedes'); }
   else if(a==='pick'){ if(!me) return; const k=jid(+el.dataset.j), cur=picks[me]||{j:{}}; const next={j:{...(cur.j||{}),[k]:{p:+el.dataset.p,r:+el.dataset.r}},at:Date.now()}; picks[me]=next; renderQuiet(); await safe(()=>B.set(SEASON_PATH+'/picks/'+me,next),'Pronóstico guardado'); }
-  else if(a==='survey-start'){ const j=+el.dataset.j; ui.survey={j,step:0,a:{...(myBallot?.j?.[jid(j)]?.a||{})},xs:ixSteps(j),x:ixInit(j),onlyX:el.dataset.only==='1'}; render(); scrollTo({top:0}); }
+  else if(a==='survey-start'){ esOpen(+el.dataset.j, el.dataset.only==='1'); }   // pantalla completa (18-encuesta.js)
   else if(a==='survey-prev'){ ui.survey.step=Math.max(0,ui.survey.step-1); renderQuiet(); }
   else if(a==='survey-next'){ ui.survey.step++; renderQuiet(); }
   else if(a==='ans'){ const q=S.survey.questions.find(x=>x.id===el.dataset.q); ui.survey.a[el.dataset.q]=q?.type==='scale'? +el.dataset.v : el.dataset.v; renderQuiet(); setTimeout(()=>{ if(ui.survey){ ui.survey.step++; renderQuiet(); } },220); }
