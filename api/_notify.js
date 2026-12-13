@@ -4,7 +4,14 @@
 // Necesita en Vercel la variable de entorno FIREBASE_SERVICE_ACCOUNT con el JSON de la cuenta de servicio.
 const { needTeam, sendErr } = require('./_auth.js');
 const { deliver, sedeOf } = require('./_deliver.js');
-const won = sc => { const s = String(sc || '').split(/[\s,;]+/).map(x => x.match(/^(\d{1,2})[-\/](\d{1,2})$/)).filter(Boolean); let a = 0, b = 0; s.forEach(m => { if (+m[1] > +m[2]) a++; else if (+m[2] > +m[1]) b++; }); return s.length >= 2 && a !== b; };
+// Marcador escrito rápido: «61 62» → «6-1 6-2», «6/4» → «6-4», «76(5)» → «7-6(5)», «108» → «10-8» (súper tie-break)
+function normScore(str) { return String(str||'').trim().split(/[\s,;]+/).filter(Boolean).map(x=>{
+  x=x.replace(/(\d)[\/:.](\d)/g,'$1-$2'); if(/^\d{1,2}-\d{1,2}(\(\d{1,2}\))?$/.test(x)) return x;
+  const m=x.match(/^(\d{2,4})(\(\d{1,2}\))?$/); if(!m) return x; const d=m[1], tb=m[2]||'';
+  if(d.length===2) return d[0]+'-'+d[1]+tb;
+  if(d.length===4) return d.slice(0,2)+'-'+d.slice(2)+tb;
+  return (d[0]==='1'? d.slice(0,2)+'-'+d[2] : d[0]+'-'+d.slice(1))+tb; }).join(' '); }
+const won = sc => { const s = normScore(sc).split(/[\s,;]+/).map(x => x.match(/^(\d{1,2})[-\/](\d{1,2})(?:\(\d{1,2}\))?$/)).filter(Boolean); let a = 0, b = 0; s.forEach(m => { if (+m[1] > +m[2]) a++; else if (+m[2] > +m[1]) b++; }); return s.length >= 2 && a !== b; };
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });

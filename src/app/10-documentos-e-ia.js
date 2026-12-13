@@ -159,7 +159,7 @@ function actaReview(j,d){
       <div class="ar-h"><b>${r.type==='S'? 'Individual '+(r.n||'?') : 'Dobles '+(r.n||'?')}</b>${confChip(r.conf)}</div>
       <div class="ar-g">${Array.from({length:need},(_,k)=>`<label><span>Jugador del ${US}${need>1?' '+(k+1):''}${r.names[k]? ` <i>«${esc(r.names[k])}»</i>` : ''}</span><select data-acta-row="${i}" data-k="pid${k}" ${idx<0?'disabled':''}>${popts(r.pids[k])}</select></label>`).join('')}
         <label><span>Rival</span><input type="text" value="${esc(r.rival)}" disabled></label>
-        <label><span>Marcador (${US} primero)${r.written? ` <i>escrito: «${esc(r.written)}»</i>` : ''}</span><input type="text" inputmode="numeric" data-acta-row="${i}" data-k="score" value="${esc(r.score)}" placeholder="6-4 6-3" ${idx<0?'disabled':''}></label>
+        <label><span>Marcador (${US} primero)${r.written? ` <i>escrito: «${esc(r.written)}»</i>` : ''}</span><input type="text" inputmode="numeric" data-acta-row="${i}" data-k="score" value="${esc(r.score)}" placeholder="6-4 6-3 o 64 63" ${idx<0?'disabled':''}></label>
         <label><span>Ganador</span><select data-acta-row="${i}" data-k="winner" ${idx<0?'disabled':''}><option value="">–</option><option value="polo" ${r.winner==='polo'?'selected':''}>${US}</option><option value="rival" ${r.winner==='rival'?'selected':''}>Rival</option></select></label></div>
       ${r.note? `<p class="small" style="margin:4px 0 0">Anotación: <b>${esc(r.note)}</b></p>` : ''}
       ${r.err.map(e=>`<p class="rerr">${esc(e)}</p>`).join('')}${r.warn.map(e=>`<p class="rwarn">${esc(e)}</p>`).join('')}</div>`; }).join('');

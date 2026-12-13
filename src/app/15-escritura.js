@@ -75,7 +75,7 @@ document.addEventListener('click', async e=>{
     try{ await trackWrite(B.set(SEASON_PATH+'/ballots/'+me,body)); myBallot=body; ui.survey=null; render(); scrollTo(0,0); toast('Respuestas enviadas'); confetti(innerWidth/2,innerHeight/3); }catch(err){ toast('No se ha podido enviar: '+(err?.code||err?.message||'error')); } }
   else if(a==='save-tie'){ const j=+el.dataset.j, t=ensureTie(j);
     document.querySelectorAll('.redit').forEach(row=>{ const r=t.rubbers[+row.dataset.r]; const g=n=>row.querySelector(`[name=${n}]`)?.value??'';
-      r.polo=[g('p1'),r.type==='D'?g('p2'):''].filter(Boolean); r.score=g('score').trim(); r.res=g('res')||null; r.note=g('note').trim(); r.riv=g('riv').trim().slice(0,60); r.wo=!r.score && /\bw\.?\s*o\b/i.test(r.note); });
+      r.polo=[g('p1'),r.type==='D'?g('p2'):''].filter(Boolean); r.score=normScore(g('score')); r.res=g('res')||null; r.note=g('note').trim(); r.riv=g('riv').trim().slice(0,60); r.wo=!r.score && /\bw\.?\s*o\b/i.test(r.note); });
     t.moment=$('#moment').value.trim();
     const val=validateTie(t); if(val.errors.length){ renderQuiet(); toast('Hay errores en los resultados: revísalos'); return; }
     finishTieSave(j, $('#ps')?.value??'', $('#rs')?.value??'');
@@ -307,14 +307,14 @@ document.addEventListener('change', e=>{ const el=e.target, a=el.dataset?.act;
   if(el.dataset?.ar){ const ar={...(S.rules.autoRemind||{})}; if(el.dataset.ar==='on') ar.on=el.checked; else if(el.dataset.ar==='every') ar.every=+el.value; else if(el.dataset.ar==='day') ar.dayBefore=el.checked; S.rules={...S.rules,autoRemind:ar}; saveState(el.dataset.ar==='on'? (ar.on? 'Recordatorios automáticos activados' : 'Recordatorios automáticos desactivados') : 'Recordatorios actualizados'); return; }
   if(el.dataset?.actaFile){ const j=+el.dataset.actaFile, fl=el.files?.[0]; el.value=''; if(fl){ if(!/image|pdf/.test(fl.type) && !/\.(pdf|jpe?g|png|heic|webp)$/i.test(fl.name)) return toast('Sube una foto o un PDF del acta'); ui.acta=null; uploadDocs([fl],{kind:'acta', j}).then(()=>renderQuiet()); } return; }
   if(el.dataset?.actaRow!==undefined && ui.acta){ const r=ui.acta.rows[+el.dataset.actaRow], k=el.dataset.k; if(!r) return;
-    if(k==='score'){ r.score=el.value.trim().replace(/\s+/g,' '); const c=rubberCalc({score:r.score}); if(c.res) r.winner=c.res==='W'?'polo':'rival'; }
+    if(k==='score'){ r.score=normScore(el.value); const c=rubberCalc({score:r.score}); if(c.res) r.winner=c.res==='W'?'polo':'rival'; }
     else if(k==='winner') r.winner=el.value; else if(k.startsWith('pid')){ const n=+k.slice(3); r.pids[n]=el.value; r.pconf[n]=1; r.pamb[n]=false; }
     renderQuiet(); return; }
   if(el.id==='doc-files' && el.files?.length){ uploadDocs([...el.files]); el.value=''; return; }
   if(el.dataset?.rev && ui.rev){ const k=el.dataset.rev, i=+el.dataset.i, r=ui.rev.rows?.[i];
     if(k==='act'){ r.act=el.value; if(r.act==='link'&&!r.pid) r.pid=matchPlayer(r.name); } else if(k==='pid') r.pid=el.value||null; else if(k==='use') r.use=el.checked;
     else if(k==='h') r.h=el.value||null; else if(k==='a') r.a=el.value||null; else if(k==='t') r.t=el.value||null; else if(k==='rp') r.pids[+el.dataset.k]=el.value||null;
-    else if(k==='score') r.score=el.value.trim(); else if(k==='j') ui.rev.j=el.value? +el.value : null; else if(k==='force') ui.rev.force=el.checked;
+    else if(k==='score') r.score=normScore(el.value); else if(k==='j') ui.rev.j=el.value? +el.value : null; else if(k==='force') ui.rev.force=el.checked;
     renderQuiet(); return; }
   if(a==='eq-sortsel'){ ui.eqSort=el.value; ui.eqDir=el.value==='n'? -1 : 1; renderQuiet(); }
   else if(a==='eq-f'){ ui[el.dataset.k]=el.value||null; renderQuiet(); }
@@ -341,3 +341,5 @@ document.addEventListener('drop', e=>{ const z=e.target.closest?.('#dropzone'); 
 document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeSheet(); stageClose(); closePosterModal(); closeCropper(); } });
 function readQuestions(){ document.querySelectorAll('#qlist .qedit').forEach(row=>{ const q=S.survey.questions[+row.dataset.i]; if(!q) return; q.text=row.querySelector('[name=text]').value.trim(); q.scope=row.querySelector('[name=scope]').value; q.type=row.querySelector('[name=type]').value; if(q.scope==='peer') q.type='player'; }); S.survey.questions=S.survey.questions.filter(q=>q.text); }
 
+
+document.addEventListener('change', e=>{ const el=e.target; if(el.matches?.('input[name=score], input[data-k=score]') && el.value){ const v=normScore(el.value); if(v!==el.value) el.value=v; } });
