@@ -2186,3 +2186,11 @@ body.es-locked{overflow:hidden}
 .es-done .es-go{flex:none;width:100%;max-width:340px;animation:esIn .4s .5s both}
 .es-link{margin-top:16px;color:var(--ball);font-weight:700;font-size:15px;animation:esIn .4s .6s both}
 @media (prefers-reduced-motion:reduce){.es-main,.es-match,.es-done *{animation:none!important}.es-ok .c,.es-ok .k{stroke-dashoffset:0}}
+/* Centro de automatización: controles a la vista */
+.ax-dispo{margin:14px 0 4px;padding:14px;border-radius:14px;background:var(--surface2)}
+.ax-dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.ax-dh>b{font-size:1rem}.ax-cnt{font-size:.85rem;color:var(--muted)}.ax-cnt b{color:var(--ink)}
+.ax-inl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.92rem;margin-top:8px}
+.ax-isel{width:auto;min-width:0;padding:6px 30px 6px 10px;font-size:.9rem;font-weight:600;border-radius:999px}
+.ax-ok{font-weight:600;color:var(--win)}
+.ax-smart{margin:12px 0 0;font-size:.84rem;line-height:1.4;color:var(--win)}

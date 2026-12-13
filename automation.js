@@ -34,8 +34,8 @@ function autoPlan(j) {
   // Disponibilidad
   if (!t.availReq && !closed) {
     const reqAt = cfg.autoReq > 0 ? nextRun(Math.max(now, new Date(f.date + 'T00:00:00').getTime() - cfg.autoReq * 864e5)) : null;
-    items.push(cfg.on && reqAt && reqAt < ko ? { k: 'req', st: 'auto', t: 'Pedir la disponibilidad', d: `La app la pedirá sola ${axWhen(reqAt)} (${cfg.autoReq} días antes). Si quieres, pídela antes tú.` }
-      : { k: 'req', st: 'todo', t: 'Disponibilidad sin pedir', d: 'Pídela y la app se encarga de los recordatorios.' });
+    items.push(cfg.on && reqAt && reqAt < ko ? { k: 'req', st: 'auto', t: 'Se pedirá la disponibilidad', d: `La app la pedirá sola ${axWhen(reqAt)} a todo el equipo. Si quieres, pídela antes tú.` }
+      : { k: 'req', st: 'todo', t: 'Disponibilidad sin pedir', d: cfg.autoReq ? 'Activa el interruptor «Automático» para que la app la pida sola.' : 'Pídela tú, o elige arriba cuántos días antes la pide la app sola.' });
   }
   else if (t.availReq && !closed) {
     let next = null, who = a.none.length;
@@ -72,6 +72,29 @@ function autoPlan(j) {
   return { items, log, cfg, next: items.filter(x => x.st === 'auto' && /Próximo|Saldrá|avisamos/.test(x.d)) };
 }
 
+// Controles a la vista: el capitán decide cuándo y cada cuánto sin abrir los ajustes
+const axSel = (k, opts, cur) => `<select class="ax-isel" data-ax="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+function axCtl(k) {
+  const c = autoCfg();
+  if (k === 'day') return `<div class="ax-inl">Recordar a los convocados ${axSel('dayWhen', [['prev', 'el día antes'], ['same', 'el mismo día'], ['off', 'nunca']], c.dayBefore === false ? 'off' : c.dayWhen || 'prev')}</div>`;
+  if (k === 'survey') return `<div class="ax-inl">Enviarla ${axSel('survey', [['result', 'con el resultado'], ['next', 'al día siguiente'], ['off', 'yo, a mano']], c.survey || 'result')}</div>`;
+  return '';
+}
+// Disponibilidad: cuándo pedirla y cada cuánto recordar, siempre visible
+function axInline(j, P) {
+  const c = autoCfg(), t = tie(j) || {}, a = availFor(j), f = poloFix(j), closed = deadlinePassed(j) || isPlayed(f);
+  if (closed) return '';
+  const req = t.availReq ? `<span class="ax-ok">Pedida ${relTime(t.availReq.at)}${t.availReq.by === 'auto' ? ' (automática)' : ''}</span>`
+    : axSel('autoReq', [[0, 'la pido yo'], [3, '3 días antes'], [5, '5 días antes'], [7, '7 días antes'], [10, '10 días antes']], c.autoReq || 0);
+  return `<div class="ax-dispo">
+    <div class="ax-dh"><b>Disponibilidad</b>${t.availReq ? `<span class="ax-cnt"><b>${a.answered}</b> de ${a.total} han respondido</span>` : ''}</div>
+    <div class="ax-inl">Pedirla ${req}</div>
+    <div class="ax-inl">Recordar a quien no responda ${axSel('every', [[1, 'cada día'], [2, 'cada 2 días'], [3, 'cada 3 días']], c.every)}, como mucho ${axSel('max', [[1, '1 vez'], [2, '2 veces'], [3, '3 veces'], [4, '4 veces'], [5, '5 veces']], c.max)}</div>
+    <div class="ax-inl">Último aviso ${axSel('lastCallH', [[24, '24 h antes del cierre'], [48, '48 h antes del cierre'], [72, '72 h antes del cierre'], [0, 'no']], c.lastCallH)}</div>
+    <p class="ax-smart">✓ Quien ya ha respondido no recibe más avisos de disponibilidad. Solo se insiste a los que faltan${t.availReq && a.none.length ? `: ahora ${a.none.length} (${a.none.slice(0, 4).map(p => esc(pname(p).split(' ')[0])).join(', ')}${a.none.length > 4 ? '…' : ''})` : ''}.</p>
+  </div>`;
+}
+
 function autoCenter(j) {
   if (!canManage || !poloFix(j)) return '';
   ensureMsgCss();   // estilos del interruptor (.sw)
@@ -81,7 +104,8 @@ function autoCenter(j) {
   return `<section class="sec ax" id="ax-${j}"><div class="ax-card ${cfg.on ? 'on' : 'off'}">
     <div class="ax-head"><div><span class="ax-k">${cfg.on ? 'Automático' : 'En pausa'}</span><h3>Lo que la app gestiona por ti</h3></div>
       <label class="sw" title="${cfg.on ? 'Pausar' : 'Activar'} las automatizaciones del equipo"><input type="checkbox" data-ax="on" ${cfg.on ? 'checked' : ''}><i></i></label></div>
-    <ol class="ax-list">${P.items.map(x => `<li class="st-${x.st}"><span class="ax-ic">${ic[x.st] || '•'}</span><div><b>${esc(x.t)}</b><small>${esc(x.d)}</small></div>${x.n ? `<em>${x.n} enviados</em>` : ''}</li>`).join('')}</ol>
+    ${axInline(j, P)}
+    <ol class="ax-list">${P.items.map(x => `<li class="st-${x.st}"><span class="ax-ic">${ic[x.st] || '•'}</span><div><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${axCtl(x.k)}</div>${x.n ? `<em>${x.n} enviados</em>` : ''}</li>`).join('')}</ol>
     <div class="ax-wa">${wa.group ? `<span>${svgi('mega', 15)} Grupo de WhatsApp vinculado</span><a class="btn ghost sm" href="${esc(wa.group)}" target="_blank" rel="noopener">Abrir el grupo</a>` : `<span class="muted small">Vincula el grupo de WhatsApp del equipo para abrirlo desde aquí con el mensaje copiado.</span><button class="btn ghost sm" data-ax="open">Vincular grupo</button>`}</div>
     <div class="row ax-acts"><button class="btn ghost sm" data-act="ar-now">Ejecutar ahora</button><button class="btn ghost sm" data-ax="open">${open ? 'Ocultar ajustes' : 'Ajustes'}</button>${logRows ? `<button class="btn ghost sm" data-ax="log">${ui.axLog ? 'Ocultar historial' : 'Historial'}</button>` : ''}</div>
     ${ui.axLog && logRows ? `<ul class="ax-log">${logRows}</ul>` : ''}
