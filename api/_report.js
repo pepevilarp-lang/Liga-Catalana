@@ -26,7 +26,14 @@ function weekendLabel(rg) { const a = rg.sat, b = rg.sun; return a.getMonth() ==
 const jid = n => 'j' + n;
 const fdate = (f, opt) => new Date(f.date + 'T' + (f.time || '15:00')).toLocaleDateString('es-ES', opt);
 const isPlayed = f => f.hs != null && f.as != null && (f.hs + f.as) > 0;
-function parseScore(str) { if (!str) return []; return String(str).split(/[\s,;]+/).map(x => x.match(/^(\d{1,2})[-\/](\d{1,2})$/)).filter(Boolean).map(m => [+m[1], +m[2]]); }
+// Marcador escrito rápido: «61 62» → «6-1 6-2», «6/4» → «6-4», «76(5)» → «7-6(5)», «108» → «10-8» (súper tie-break)
+function normScore(str) { return String(str||'').trim().split(/[\s,;]+/).filter(Boolean).map(x=>{
+  x=x.replace(/(\d)[\/:.](\d)/g,'$1-$2'); if(/^\d{1,2}-\d{1,2}(\(\d{1,2}\))?$/.test(x)) return x;
+  const m=x.match(/^(\d{2,4})(\(\d{1,2}\))?$/); if(!m) return x; const d=m[1], tb=m[2]||'';
+  if(d.length===2) return d[0]+'-'+d[1]+tb;
+  if(d.length===4) return d.slice(0,2)+'-'+d.slice(2)+tb;
+  return (d[0]==='1'? d.slice(0,2)+'-'+d[2] : d[0]+'-'+d.slice(1))+tb; }).join(' '); }
+function parseScore(str) { if (!str) return []; return normScore(str).split(/[\s,;]+/).map(x => x.match(/^(\d{1,2})[-\/](\d{1,2})(?:\(\d{1,2}\))?$/)).filter(Boolean).map(m => [+m[1], +m[2]]); }
 function rubberCalc(r) {
   const sets = parseScore(r.score); let sw = 0, sl = 0;
   sets.forEach(([a, b]) => { if (a > b) sw++; else if (b > a) sl++; });

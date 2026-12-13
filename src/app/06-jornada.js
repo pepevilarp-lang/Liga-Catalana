@@ -146,7 +146,9 @@ function aDisp(j){
 }
 function aConv(j){
   const t=tie(j)||blankTie(), a=availFor(j), dr=capDraft(j), conv=new Set(dr? dr.conv : t.convocados?.length? t.convocados : a.yes);
-  const order=[...a.yes,...a.maybe,...a.none,...a.no], rp=i=> dr? (dr.rub[i]||[]) : (t.rubbers[i]?.polo||[]), jug=pid=>capRow(pid,j).jug;
+  // Sin nada guardado, los individuales salen ya ordenados por ranking con los convocados; los dobles los elige el capitán
+  const noneSet=!dr && !t.rubbers.some(r=>(r.polo||[]).length), autoS=noneSet? singlesByRank([...conv]) : [];
+  const order=[...a.yes,...a.maybe,...a.none,...a.no], rp=i=> dr? (dr.rub[i]||[]) : noneSet? (t.rubbers[i]?.type==='S' && autoS[singleIdx(i)]? [autoS[singleIdx(i)]] : []) : (t.rubbers[i]?.polo||[]), jug=pid=>capRow(pid,j).jug;
   const badge=(pid,nj)=>{ const v=avOf(pid,j)?.s||'none'; return `<em class="av-${v}">${{yes:'disponible',maybe:'pendiente',no:'no disponible',none:'sin respuesta'}[v]}${nj==null?'':`<span class="cv-j" title="Jornadas jugadas esta temporada"> · jugó ${nj}</span>`}</em>`; };
   const popts=sel=>`<option value="">Elegir</option>`+order.map(id=>`<option value="${esc(id)}" ${sel===id?'selected':''}>${esc(pname(id))}${conv.has(id)?'':' (no convocado)'}</option>`).join('');
   const assigned=new Set(t.rubbers.flatMap((r,i)=>rp(i))); const subs=[...conv].filter(x=>!assigned.has(x));
@@ -154,8 +156,9 @@ function aConv(j){
   const warn=[...assigned].filter(x=>(avOf(x,j)?.s||'none')!=='yes');
   return `<section class="sec">${capSuggestBlock(j)}${capDraftNote(j)}<div class="sec-h"><h2>Convocados</h2><span class="muted small">${conv.size} seleccionados</span></div>
     <div class="cvgrid">${order.map(id=>{ const n=noteOf(id,j), nj=jug(id); return `<label title="${esc(n?.c||'')}"><input type="checkbox" name="conv" value="${esc(id)}" ${conv.has(id)?'checked':''}> ${esc(pname(id))}${badge(id,nj)}</label>`; }).join('')}</div></section>
-  <section class="sec"><div class="sec-h"><h2>Orden de juego</h2></div><p class="muted small">4 individuales y la pareja de dobles (${dblDecider()?'solo cuenta si queda 2-2':'cuenta siempre que se juegue'}). Los convocados sin partido asignado quedan como suplentes.</p>
-    ${t.rubbers.map((r,i)=>`<div class="redit" data-r="${i}" style="grid-template-columns:150px 1fr 1fr"><span class="rn">${RUBBERS[i].label}${r.type==='D'?'<small>'+dblHint()+'</small>':''}</span><select name="p1">${popts(rp(i)[0])}</select>${r.type==='D'?`<select name="p2">${popts(rp(i)[1])}</select>`:'<span></span>'}</div>`).join('')}
+  <section class="sec cv-order"><div class="sec-h"><h2>Orden de juego</h2></div><p class="muted small">4 individuales y la pareja de dobles (${dblDecider()?'solo cuenta si queda 2-2':'cuenta siempre que se juegue'}). Los convocados sin partido asignado quedan como suplentes.</p>
+    <p class="small cv-rankhint">Los individuales se ordenan solos por ranking (${rankBasis()}): al marcar convocados se rellenan y, si cambias a alguien, se recolocan. La pareja de dobles la eliges tú.</p>
+    ${t.rubbers.map((r,i)=>`<div class="redit" data-r="${i}" data-type="${r.type}" style="grid-template-columns:150px 1fr 1fr"><span class="rn">${RUBBERS[i].label}${r.type==='D'?'<small>'+dblHint()+'</small>':''}</span><select name="p1">${popts(rp(i)[0])}</select>${r.type==='D'?`<select name="p2">${popts(rp(i)[1])}</select>`:'<span></span>'}</div>`).join('')}
     <p class="small" style="margin-top:10px">Suplentes: ${subs.length? subs.map(pname).join(', ') : 'ninguno'}.</p>
     ${hasDupe?'<div class="notice" style="margin-top:8px">Hay un jugador repetido en los individuales.</div>':''}
     ${warn.length?`<div class="notice" style="margin-top:8px">Sin «disponible» confirmado: ${warn.map(pname).join(', ')}.</div>`:''}
@@ -196,10 +199,10 @@ function aResultadosManual(j){
   const fctWarn = fx?.fctScore? `<div class="vbox warn" style="margin-bottom:12px">La FCT tiene un resultado distinto para esta jornada: <b>${esc(fx.home===POLO? fx.fctScore : fx.fctScore.split('-').reverse().join('-'))}</b> (marcador del ${US} primero). Revisa el acta o avisa a la Federació.</div>` : '';
   return `<section class="sec"><div class="resbar"><div><span class="muted small">Eliminatoria</span><b>${US} ${tr.decided? tr.w+'-'+tr.l : (p.ps??'–')+'-'+(p.rs??'–')}</b></div><div>${status}</div></div>${fctWarn}
     ${v.errors.length? `<div class="vbox err"><b>Corrige antes de guardar</b><ul>${v.errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}${v.warnings.length? `<div class="vbox warn"><ul>${v.warnings.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
-    <p class="muted small">Marcador desde el punto de vista del ${US}, sets separados por espacios: <b>6-4 3-6 6-3</b>. El resultado se calcula solo; fuerza uno a mano para W.O. o abandono. Los jugadores vienen de la convocatoria; cámbialos si hubo cambios de última hora.</p>
+    <p class="muted small">Marcador desde el punto de vista del ${US}, sets separados por espacios: <b>6-4 3-6 6-3</b>, o rápido: <b>64 36 63</b>. El resultado se calcula solo; fuerza uno a mano para W.O. o abandono. Los jugadores vienen de la convocatoria; cámbialos si hubo cambios de última hora.</p>
     ${t.rubbers.map((r,i)=>`<div class="redit" data-r="${i}"><span class="rn">${RUBBERS[i].label}${r.type==='D'?'<small>'+dblHint()+'</small>':''}</span>
       <select name="p1" aria-label="Jugador">${popts(r.polo[0])}</select>${r.type==='D'?`<select name="p2" aria-label="Pareja">${popts(r.polo[1])}</select>`:'<span></span>'}
-      <input type="text" name="score" placeholder="6-4 6-3" value="${esc(r.score)}">
+      <input type="text" name="score" placeholder="6-4 6-3 o 64 63" value="${esc(r.score)}">
       <select name="res"><option value="">Auto</option><option value="W" ${r.res==='W'?'selected':''}>Gana ${US}</option><option value="L" ${r.res==='L'?'selected':''}>Pierde ${US}</option></select>
       <input type="text" name="riv" placeholder="${r.type==='D'?'Pareja rival (opcional)':'Rival (opcional)'}" value="${esc(r.riv||'')}" style="grid-column:2 / -2" aria-label="Rival">
       <input type="text" name="note" placeholder="Nota: W.O., abandono…" value="${esc(r.note)}" style="grid-column:2 / -2"><button class="btn sm ghost" data-act="res-clear" data-j="${j}" data-r="${i}" ${r.score||r.res?'':'disabled'}>Borrar</button>
@@ -375,3 +378,25 @@ function aTemporadas(){
 }
 const vNotFound = () => `<div class="wrap"><div class="pagehead"><h1>No encontrado</h1><p class="lede"><a class="textlink" href="#inicio">Volver al inicio</a></p></div></div>`;
 
+
+// ---------- Orden de los individuales por ranking ----------
+// Ranking: puntos FCT (de más a menos) y, a igualdad o sin puntos, el orden de la lista del equipo.
+const rankKey = pid => { const p=player(pid)||{}; return [-(+p.pts||0), Number.isFinite(+p.order) && p.order!=null? +p.order : 999]; };
+const byRank = (a,b) => { const x=rankKey(a), y=rankKey(b); return x[0]-y[0] || x[1]-y[1]; };
+const rankBasis = () => S.players.some(p=>(+p.pts||0)>0)? 'puntos FCT y, a igualdad, orden de la lista del equipo' : 'orden de la lista del equipo';
+const singleIdx = i => RUBBERS.slice(0,i).filter(R=>R.type==='S').length;   // posición entre los individuales
+function singlesByRank(pids){ return [...new Set(pids)].sort(byRank).slice(0, RUBBERS.filter(R=>R.type==='S').length); }
+// fill: al cambiar los convocados se completan los huecos; al cambiar un individual solo se reordena
+function convAutoOrder(fill){
+  const box=document.querySelector('.cv-order'); if(!box) return;
+  const conv=[...document.querySelectorAll('input[name=conv]:checked')].map(x=>x.value);
+  const sel=[...box.querySelectorAll('.redit[data-type=S] select[name=p1]')]; if(!sel.length) return;
+  let cur=[...new Set(sel.map(x=>x.value).filter(Boolean))];
+  if(fill){ cur=cur.filter(p=>conv.includes(p)); conv.slice().sort(byRank).forEach(p=>{ if(cur.length<sel.length && !cur.includes(p)) cur.push(p); }); }
+  cur.sort(byRank);
+  sel.forEach((x,i)=>{ x.value=cur[i]||''; });
+}
+document.addEventListener('change', e=>{ const el=e.target;
+  if(el.matches?.('input[name=conv]')) convAutoOrder(true);
+  else if(el.matches?.('.cv-order .redit[data-type=S] select[name=p1]')) convAutoOrder(false);
+});
