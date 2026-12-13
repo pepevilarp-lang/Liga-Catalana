@@ -4,21 +4,22 @@
    de la app y, a quien no la tiene, por correo. WhatsApp: mensajes preparados + enlace del grupo (ver docs/WHATSAPP.md).
    Configuración del equipo en la temporada: S.auto (la edita el capitán) y S.wa = { group, mode }.
    Registro de envíos automáticos: S.autoLog.<jornada> (lo escribe el servidor). */
-const AUTO_DEF = { on: false, every: 1, firstAfterH: 24, lastCallH: 48, max: 3, dayBefore: true, sched: true, result: true, email: true };
+const AUTO_DEF = { on: false, every: 1, firstAfterH: 24, lastCallH: 48, max: 3, dayBefore: true, sched: true, result: true, email: true, autoReq: 0, slot: 'both', dayWhen: 'prev', survey: 'result' };   // igual que api/remind.js
 const CRON_UTC = [8, 16];   // horas (UTC) de las dos ejecuciones diarias de /api/remind (vercel.json)
 const WA_GROUP_RE = /^https:\/\/chat\.whatsapp\.com\/(invite\/)?[A-Za-z0-9]{10,40}\/?$/;
 function autoCfg(d) { d = d || S; return { ...AUTO_DEF, ...((d.rules || {}).autoRemind || {}), ...(d.auto || {}) }; }
 function waCfg(d) { d = d || S; return { group: '', mode: 'both', ...(d.wa || {}) }; }
 // Próxima ejecución de la tarea automática a partir de t (ms)
 function nextRun(t) {
-  const d = new Date(t); for (let i = 0; i < 4; i++) for (const h of CRON_UTC) {
+  const slot = autoCfg().slot || 'both', hours = slot === 'am' ? [CRON_UTC[0]] : slot === 'pm' ? [CRON_UTC[1]] : CRON_UTC;
+  const d = new Date(t); for (let i = 0; i < 4; i++) for (const h of hours) {
     const c = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + i, h, 0); if (c >= t) return c; }
   return t;
 }
 const axWhen = ms => { const d = new Date(ms), now = new Date(), day = Math.round((new Date(d.toDateString()) - new Date(now.toDateString())) / 864e5);
   const h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   return (day === 0 ? 'hoy' : day === 1 ? 'mañana' : d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })) + ' a las ' + h; };
-const AX_KIND = { avail: 'Recordatorio de disponibilidad', last: 'Último aviso antes del cierre', sched: 'Aviso de cambio de horario', day: 'Recordatorio a los convocados', result: 'Petición del resultado al capitán' };
+const AX_KIND = { req: 'Petición de disponibilidad (automática)', survey: 'Encuesta postpartido', avail: 'Recordatorio de disponibilidad', last: 'Último aviso antes del cierre', sched: 'Aviso de cambio de horario', day: 'Recordatorio a los convocados', result: 'Petición del resultado al capitán' };
 
 // Firma de la convocatoria publicada: si cambia después de anunciarla, se ofrece la versión actualizada
 function lineupSig(j) { const t = tie(j) || {}; return JSON.stringify([(t.rubbers || []).map(r => [r.type, r.n, r.polo || []]), [...(t.convocados || [])].sort()]); }
@@ -31,7 +32,11 @@ function autoPlan(j) {
   const log = ((S.autoLog || {})[jid(j)] || []), sent = log.filter(x => x.kind === 'avail' || x.kind === 'last');
   const closed = deadlinePassed(j) || isPlayed(f), items = [];
   // Disponibilidad
-  if (!t.availReq && !closed) items.push({ k: 'req', st: 'todo', t: 'Disponibilidad sin pedir', d: 'Pídela y la app se encarga de los recordatorios.' });
+  if (!t.availReq && !closed) {
+    const reqAt = cfg.autoReq > 0 ? nextRun(Math.max(now, new Date(f.date + 'T00:00:00').getTime() - cfg.autoReq * 864e5)) : null;
+    items.push(cfg.on && reqAt && reqAt < ko ? { k: 'req', st: 'auto', t: 'Pedir la disponibilidad', d: `La app la pedirá sola ${axWhen(reqAt)} (${cfg.autoReq} días antes). Si quieres, pídela antes tú.` }
+      : { k: 'req', st: 'todo', t: 'Disponibilidad sin pedir', d: 'Pídela y la app se encarga de los recordatorios.' });
+  }
   else if (t.availReq && !closed) {
     let next = null, who = a.none.length;
     if (cfg.on && who) {
@@ -52,11 +57,14 @@ function autoPlan(j) {
     else {
       items.push({ k: 'conv', st: lineupChanged(j) ? 'warn' : 'done', t: lineupChanged(j) ? 'La convocatoria ha cambiado desde que la anunciaste' : 'Convocatoria publicada', d: lineupChanged(j) ? 'Comparte la versión actualizada en el grupo.' : t.lineupAnnounced ? 'Anunciada ' + relTime(t.lineupAnnounced) + '.' : 'Aún no la has compartido en el grupo.' });
       const dayAt = log.find(x => x.kind === 'day');
-      if (cfg.dayBefore) items.push({ k: 'day', st: dayAt ? 'done' : cfg.on ? 'auto' : 'off', t: 'Recordatorio a los convocados', d: dayAt ? 'Enviado ' + relTime(dayAt.at) + '.' : cfg.on ? `Saldrá ${axWhen(nextRun(Math.max(now, ko - 36 * 36e5)))} (entre 36 y 6 horas antes).` : 'En pausa.' });
+      const dayStart = cfg.dayWhen === 'same' ? new Date(f.date + 'T00:00:00').getTime() : new Date(f.date + 'T00:00:00').getTime() - 864e5;
+      if (cfg.dayBefore) items.push({ k: 'day', st: dayAt ? 'done' : cfg.on ? 'auto' : 'off', t: cfg.dayWhen === 'same' ? 'Aviso el día del partido' : 'Recordatorio el día antes', d: dayAt ? 'Enviado ' + relTime(dayAt.at) + '.' : cfg.on ? `A los convocados, ${axWhen(nextRun(Math.max(now, dayStart)))}.` : 'En pausa.' });
     }
     if (cfg.sched) items.push({ k: 'sched', st: cfg.on ? 'auto' : 'off', t: 'Cambios de fecha u hora', d: 'Si la jornada se mueve, la app avisa sola a los afectados.' });
   }
   // Después del partido
+  if (cfg.survey && cfg.survey !== 'off') { const sv = log.find(x => x.kind === 'survey');
+    items.push({ k: 'survey', st: sv ? 'done' : cfg.on ? 'auto' : 'off', t: 'Encuesta postpartido', d: sv ? 'Enviada ' + relTime(sv.at) + ' a los que jugaron individual.' : cfg.on ? (cfg.survey === 'next' ? 'A la mañana siguiente del partido, a los que jugaron individual.' : 'Al cargar el resultado, a los que jugaron individual.') : 'En pausa.' }); }
   if (cfg.result) {
     const asked = log.find(x => x.kind === 'result');
     if (!isPlayed(f)) items.push({ k: 'result', st: asked ? 'done' : cfg.on ? 'auto' : 'off', t: 'Pedir el resultado', d: asked ? 'Te lo pedimos ' + relTime(asked.at) + '.' : `Si a las 3 horas del partido no hay resultado, te avisamos (${axWhen(nextRun(Math.max(now, ko + 3 * 36e5)))}).` });
@@ -85,19 +93,47 @@ function autoCenter(j) {
 function autoSettings() {
   const c = autoCfg(), wa = waCfg(), sel = (k, opts) => `<select data-ax="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(c[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const chk = (k, l) => `<label class="ax-c"><input type="checkbox" data-ax="${k}" ${c[k] ? 'checked' : ''}> ${l}</label>`;
+  const row = (t, d, ctl) => `<div class="ax-row"><div><b>${t}</b>${d ? `<small>${d}</small>` : ''}</div>${ctl}</div>`;
+  const dayV = c.dayBefore === false ? 'off' : c.dayWhen || 'prev';
   return `<div class="ax-set">
-    <h4>Recordatorios de disponibilidad</h4>
-    <div class="ax-grid"><label>Primer recordatorio${sel('firstAfterH', [[12, '12 h sin responder'], [24, '24 h sin responder'], [48, '48 h sin responder']])}</label>
-      <label>Después${sel('every', [[1, 'Cada día'], [2, 'Cada 2 días'], [3, 'Cada 3 días']])}</label>
-      <label>Último aviso${sel('lastCallH', [[24, '24 h antes del cierre'], [48, '48 h antes del cierre'], [72, '72 h antes del cierre'], [0, 'Sin último aviso']])}</label>
-      <label>Máximo por persona${sel('max', [[1, '1 recordatorio'], [2, '2 recordatorios'], [3, '3 recordatorios'], [4, '4 recordatorios']])}</label></div>
-    <h4>Otras comunicaciones automáticas</h4>
-    ${chk('dayBefore', 'Recordar a los convocados el día antes')}${chk('sched', 'Avisar si cambia la fecha o la hora de una jornada')}${chk('result', 'Pedirme el resultado si no está a las 3 horas del partido')}${chk('email', 'Usar el correo con quien no tenga activadas las notificaciones')}
+    <h4>Disponibilidad</h4>
+    ${row('Pedirla', 'Sin pulsar nada: la app avisa a todo el equipo.', sel('autoReq', [[0, 'La pido yo'], [3, '3 días antes'], [5, '5 días antes'], [7, '7 días antes'], [10, '10 días antes']]))}
+    ${row('Primer recordatorio', 'A quien no ha respondido.', sel('firstAfterH', [[12, 'A las 12 h'], [24, 'Al día siguiente'], [48, 'A los 2 días']]))}
+    ${row('Después', '', sel('every', [[1, 'Cada día'], [2, 'Cada 2 días'], [3, 'Cada 3 días']]))}
+    ${row('Último aviso', 'Antes de cerrar la disponibilidad.', sel('lastCallH', [[24, '24 h antes'], [48, '48 h antes'], [72, '72 h antes'], [0, 'No']]))}
+    ${row('Máximo por persona', '', sel('max', [[1, '1'], [2, '2'], [3, '3'], [4, '4']]))}
+    <h4>Día del partido</h4>
+    ${row('Recordar a los convocados', '', `<select data-ax="dayWhen">${[['prev', 'El día antes'], ['same', 'El mismo día por la mañana'], ['off', 'No']].map(([v, l]) => `<option value="${v}" ${dayV === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+    ${row('Si cambia la fecha o la hora', '', `<label class="sw sm"><input type="checkbox" data-ax="sched" ${c.sched ? 'checked' : ''}><i></i></label>`)}
+    <h4>Después del partido</h4>
+    ${row('Encuesta', 'A los que jugaron individual.', sel('survey', [['result', 'Con el resultado'], ['next', 'Al día siguiente'], ['off', 'La envío yo']]))}
+    ${row('Pedirme el resultado', 'Si a las 3 horas no está.', `<label class="sw sm"><input type="checkbox" data-ax="result" ${c.result ? 'checked' : ''}><i></i></label>`)}
+    <h4>Cuándo y cómo llegan</h4>
+    ${row('Hora de los envíos', 'Los automáticos salen en estas franjas.', sel('slot', [['both', 'Mañana y tarde'], ['am', 'Mañana (9-10 h)'], ['pm', 'Tarde (17-18 h)']]))}
+    ${row('Correo de respaldo', 'Para quien no tiene activadas las notificaciones.', `<label class="sw sm"><input type="checkbox" data-ax="email" ${c.email ? 'checked' : ''}><i></i></label>`)}
+    ${axTest()}
     <h4>Grupo de WhatsApp del equipo</h4>
     <div class="row ax-grp"><input type="url" id="ax-group" placeholder="https://chat.whatsapp.com/…" value="${esc(wa.group)}" autocomplete="off"><button class="btn sm" data-ax="group-save">Guardar</button>${wa.group ? '<button class="btn sm ghost" data-ax="group-del">Quitar</button>' : ''}</div>
-    <p class="muted small" style="margin:6px 0 10px">En WhatsApp: grupo, «Invitar mediante enlace», «Copiar enlace». Solo lo ven los jugadores del equipo y la gestión del club. La app no lee ni escribe en el grupo: lo abre con el mensaje ya copiado.</p>
-    <label class="ax-lbl">Recordatorios por WhatsApp${`<select data-ax="mode">${[['both', 'Al grupo y a cada jugador'], ['group', 'Solo al grupo'], ['individual', 'Solo a cada jugador']].map(([v, l]) => `<option value="${v}" ${wa.mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</label>
+    <p class="muted small" style="margin:6px 0 10px">En WhatsApp: grupo, «Invitar mediante enlace», «Copiar enlace». La app no lee ni escribe en el grupo: lo abre con el mensaje ya copiado.</p>
   </div>`;
+}
+
+// Probar los avisos: el mismo aviso real, solo a quien elijas (por defecto, tú y el otro capitán o Joan)
+function axTestDefault() {
+  const list = S.players.filter(p => p.active !== false), ids = new Set([me].filter(Boolean));
+  (S.captains || []).forEach(x => ids.add(x)); const joan = list.find(p => /^joan\b/i.test(p.name)); if (joan) ids.add(joan.id);
+  return [...ids].filter(id => list.some(p => p.id === id)).slice(0, 3);
+}
+function axTest() {
+  const list = S.players.filter(p => p.active !== false), to = ui.axTo || (ui.axTo = axTestDefault());
+  const next = nextPoloFix(), last = playedJornadas().slice(-1)[0];
+  return `<h4>Probar los avisos</h4>
+    <p class="muted small" style="margin:0 0 8px">Llega el aviso real (notificación, y correo si no la tiene activada), marcado como prueba, solo a quien elijas.</p>
+    <div class="ax-to">${list.map(p => `<button type="button" class="chip" data-ax="to" data-id="${esc(p.id)}" aria-pressed="${to.includes(p.id)}">${esc((n => n[0] + (n[1] ? ' ' + n[1][0] + '.' : ''))(p.name.split(' ')))}${p.id === me ? ' (tú)' : ''}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px">
+      ${next ? `<button class="btn sm" data-ax="test" data-type="avail" data-j="${next.j}">Disponibilidad</button><button class="btn sm ghost" data-ax="test" data-type="lineup" data-j="${next.j}">Convocatoria</button>` : ''}
+      ${last ? `<button class="btn sm ghost" data-ax="test" data-type="survey" data-j="${last}">Encuesta</button>` : ''}</div>
+    <p class="muted small" style="margin:6px 0 0">${next ? `Disponibilidad y convocatoria: jornada ${next.j}. ` : ''}${last ? `Encuesta: jornada ${last}. ` : ''}Si respondéis la disponibilidad de prueba, cuenta como vuestra respuesta real a esa jornada.</p>`;
 }
 
 // Etiquetas para la supervisión del gestor (Equipos del club)
@@ -110,7 +146,9 @@ function axSave(patch, msg) { S.auto = { ...(S.auto || {}), ...patch }; saveStat
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-ax]'); if (!el || !canManage) return; const k = el.dataset.ax;
   if (k === 'on') { if (el.checked && !S.auto) S.auto = { ...autoCfg(), on: true }; axSave({ on: el.checked }, el.checked ? 'Automatizaciones activadas' : 'Automatizaciones en pausa'); }
-  else if (['every', 'firstAfterH', 'lastCallH', 'max'].includes(k)) axSave({ [k]: +el.value });
+  else if (['every', 'firstAfterH', 'lastCallH', 'max', 'autoReq'].includes(k)) axSave({ [k]: +el.value });
+  else if (k === 'slot' || k === 'survey') axSave({ [k]: el.value });
+  else if (k === 'dayWhen') axSave(el.value === 'off' ? { dayBefore: false } : { dayBefore: true, dayWhen: el.value });
   else if (['dayBefore', 'sched', 'result', 'email'].includes(k)) axSave({ [k]: el.checked });
   else if (k === 'mode') { S.wa = { ...waCfg(), mode: el.value }; saveState('Preferencia guardada'); }
 });
@@ -123,5 +161,7 @@ document.addEventListener('click', e => {
     if (!WA_GROUP_RE.test(v)) return toast('Pega el enlace de invitación del grupo: empieza por https://chat.whatsapp.com/');
     S.wa = { ...waCfg(), group: v }; saveState('Grupo vinculado');
   } else if (k === 'group-del') { S.wa = { ...waCfg(), group: '' }; saveState('Grupo desvinculado'); }
+  else if (k === 'to') { const id = el.dataset.id, cur = ui.axTo || []; ui.axTo = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-5); renderQuiet(); }
+  else if (k === 'test') { if (!(ui.axTo || []).length) return toast('Elige al menos a una persona'); notify(el.dataset.type, +el.dataset.j, { test: true, to: ui.axTo }); }
   else if (k === 'req-app') { const j = +el.dataset.j; logSend('req', j); notify('avail', j); }
 });

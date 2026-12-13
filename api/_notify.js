@@ -66,6 +66,16 @@ module.exports = async (req, res) => {
     }
     else return res.status(400).json({ error: 'type' });
 
+    // Prueba: el mismo aviso, solo a las personas elegidas (p. ej. el capitán y otro jugador), marcado como prueba
+    if (body.test) {
+      const roster = new Set((S.players || []).map(p => p.id)), to = (Array.isArray(body.to) ? body.to : []).filter(p => roster.has(p)).slice(0, 5);
+      if (!to.length) return res.status(400).json({ error: 'to' });
+      const lg = db.doc('remLog/' + (clubId && clubId !== 'rcpb' ? clubId + '_' : '') + season), cur = (await lg.get()).data() || {};
+      if (cur.lastTest && Date.now() - cur.lastTest < 15000) return res.status(429).json({ error: 'espera-unos-segundos' });
+      await lg.set({ lastTest: Date.now() }, { merge: true });
+      pids = to; title = '🧪 Prueba · ' + title;
+    }
+
     // Push a quien la tiene activada y, para disponibilidad y convocatoria, correo de respaldo al resto (si el equipo no lo ha desactivado)
     const auto = { email: true, ...((S.rules || {}).autoRemind || {}), ...(S.auto || {}) };
     const withEmail = ['avail', 'availRem', 'lineup'].includes(type) && auto.email !== false;
