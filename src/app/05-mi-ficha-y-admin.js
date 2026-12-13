@@ -135,10 +135,10 @@ function vYo(){
 </div>`;
 }
 function vEncuesta(j){
-  const f=poloFix(j); if(!f) return vNotFound(); const k=jid(j), parts=participants(j);
+  const f=poloFix(j); if(!f) return vNotFound(); const k=jid(j), parts=surveyPlayers(j);
   const head=`<div class="wrap"><div class="pagehead"><p class="qsec">Encuesta postpartido</p><h1>Jornada ${j}</h1><p class="lede">${esc(CLUB.teamShort)} contra ${esc(clubName(persp(f).rival))}${isPlayed(f)?', '+persp(f).ps+'-'+persp(f).rs:''}.</p></div>`;
   if(!isPlayed(f)) return head+`<div class="empty">La encuesta se abre cuando se cargue el resultado de la eliminatoria.</div></div>`;
-  if(!parts.includes(me)) return head+`<div class="empty">Esta encuesta es solo para los que jugaron la eliminatoria.</div></div>`;
+  if(!parts.includes(me)) return head+`<div class="empty">Esta encuesta es para los que jugaron un individual en esta eliminatoria.</div></div>`;
   if(S.survey.closed?.[k]) return head+`<div class="empty">El capitán ya ha cerrado esta encuesta.</div></div>`;
   if(ui.survey && ui.survey.j===j) return head+`<section class="sec">${surveyCard()}</section></div>`;
   const done=myBallot?.j?.[k];

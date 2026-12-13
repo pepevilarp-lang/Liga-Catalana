@@ -89,7 +89,7 @@ const ixRec = (w,l) => `${w}-${l}`;
    1 · ENCUESTA: «ficha del partido» antes de las preguntas del equipo
    ===================================================================== */
 function ixMyRubbers(j, pid){ pid=pid||me; const t=tie(j); if(!t||!pid) return [];
-  return t.rubbers.map((r,i)=>({r,i})).filter(x=>(x.r.polo||[]).includes(pid) && rubberCalc(x.r).res && !isWO(x.r)); }
+  return t.rubbers.map((r,i)=>({r,i})).filter(x=>x.r.type==='S' && (x.r.polo||[]).includes(pid) && rubberCalc(x.r).res && !isWO(x.r)); }   // de momento, solo individuales
 // Ya respondió la encuesta de esa jornada, pero sin ficha de partido (versión anterior de la encuesta,
 // o respondida antes de cargarse el resultado): queda pendiente solo la ficha
 function ixFichaPending(j){ const b=myBallot?.j?.[jid(j)]; return !!b && !b.x && ixMyRubbers(j).length>0; }
