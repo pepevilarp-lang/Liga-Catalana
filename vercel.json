@@ -16,7 +16,7 @@
       ]
     },
     {
-      "source": "/(app.js|access.js|club.js|club-config.js|report-doc.js|season-views.js|automation.js|styles.css|config.js|index.html)",
+      "source": "/(app.js|reply.js|access.js|club.js|club-config.js|report-doc.js|season-views.js|automation.js|styles.css|config.js|index.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -59,7 +59,7 @@
   ],
   "rewrites": [
     {
-      "source": "/api/:fn(access-request|auto-report|extract|fct-clubs|migrate|notify|send-invite|send-report|write-report|wa-webhook|client-error|photo)",
+      "source": "/api/:fn(access-request|auto-report|extract|fct-clubs|migrate|notify|send-invite|send-report|write-report|wa-webhook|client-error|photo|avail-reply)",
       "destination": "/api/h?fn=:fn"
     }
   ]
