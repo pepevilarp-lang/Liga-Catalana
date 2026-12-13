@@ -20,7 +20,15 @@ const played = f => f.hs != null && f.as != null && (f.hs + f.as) > 0;
 const fechaTxt = f => new Date(f.date + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // Configuración de automatizaciones del equipo. La edita el capitán (S.auto); rules.autoRemind es la versión antigua.
-const AUTO_DEF = { on: false, every: 1, firstAfterH: 24, lastCallH: 48, max: 3, dayBefore: true, sched: true, result: true, email: true };
+// autoReq: pedir la disponibilidad sola N días antes (0 = no). slot: 'both' | 'am' (mañana) | 'pm' (tarde).
+// dayWhen: 'prev' (el día antes) | 'same' (el mismo día por la mañana). survey: 'off' | 'result' (al cargar el resultado) | 'next' (a la mañana siguiente).
+const AUTO_DEF = { on: false, every: 1, firstAfterH: 24, lastCallH: 48, max: 3, dayBefore: true, sched: true, result: true, email: true, autoReq: 0, slot: 'both', dayWhen: 'prev', survey: 'result' };
+// Fecha de hoy en Madrid (AAAA-MM-DD) y hora local, para decidir los envíos de mañana o de tarde
+const madridDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const madridHour = ms => +new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(new Date(ms)) % 24;
+const dayDiff = (a, b) => Math.round((Date.UTC(...a.split('-').map((x, i) => i === 1 ? x - 1 : +x)) - Date.UTC(...b.split('-').map((x, i) => i === 1 ? x - 1 : +x))) / 864e5);
+const RUBBERS_SRV = [{ n: 1, type: 'S' }, { n: 2, type: 'S' }, { n: 3, type: 'S' }, { n: 4, type: 'S' }, { n: 5, type: 'D' }];
+const blankTieSrv = () => ({ convocados: [], subs: [], lineupPub: false, poster: {}, rubbers: RUBBERS_SRV.map(R => ({ n: R.n, type: R.type, polo: [], score: '', res: null, note: '' })), moment: '' });
 const autoCfg = S => ({ ...AUTO_DEF, ...((S.rules || {}).autoRemind || {}), ...(S.auto || {}) });
 
 // Decide a quién toca recordar la disponibilidad. Política (todo configurable por el capitán):
@@ -51,6 +59,9 @@ async function runSeason(A, db, id, S, { force, origin, now }) {
   const teamName = n => ((S.teams || []).find(t => t.id === n) || {}).name || 'el rival';
   const send = (pids, msg) => deliver(A, p => db.doc(p), pids, msg, { email: cfg.email !== false, team, color, names, wa: { club: db.club || '', season: id } });
   const upd = { av: { ...(log.av || {}) }, sched: { ...(log.sched || {}) } }, logs = {};
+  // Franja de envío elegida por el capitán: la tarea corre por la mañana y por la tarde; si eligió una, la otra no envía (salvo «Ejecutar ahora»)
+  const slotNow = madridHour(now) < 13 ? 'am' : 'pm', inSlot = force || cfg.slot === 'both' || !cfg.slot || cfg.slot === slotNow, today = madridDay(now);
+  const surveyDone = cfg.survey && cfg.survey !== 'off' ? await (async () => { const set = {}; (await db.collection(`seasons/${id}/ballots`).get()).forEach(d => { set[d.id] = Object.keys((d.data() || {}).j || {}); }); return set; })().catch(() => ({})) : {};
   const note = (k, e) => { (logs[k] = logs[k] || []).push({ at: now, ...e }); };
   for (const f of (S.fixtures || [])) {
     if (!(f.home === 'polo' || f.away === 'polo') || !f.date) continue;
@@ -64,7 +75,25 @@ async function runSeason(A, db, id, S, { force, origin, now }) {
         out.result.push({ j, ...r }); upd.resAt = { ...(log.resAt || {}), ...(upd.resAt || {}), [k]: now }; note(k, { kind: 'result', ...pick(r) });
       }
     }
+    // 0b) encuesta postpartido a los que jugaron individual y aún no la han respondido (una vez por jornada)
+    if (played(f) && cfg.survey && cfg.survey !== 'off' && inSlot && !(log.svAt || {})[k] && !((S.survey || {}).closed || {})[k] && dayDiff(today, f.date) <= 4
+        && (cfg.survey === 'result' || dayDiff(today, f.date) >= 1)) {
+      const sp = [...new Set((tie.rubbers || []).filter(r => r.type === 'S' && !r.wo && (r.res || /\d/.test(r.score || ''))).flatMap(r => r.polo || []))].filter(p => !(surveyDone[p] || []).includes(k));
+      if (sp.length) {
+        const r = await send(sp, { title: `Encuesta de la jornada ${j}`, body: `Has jugado contra ${rival}. 10 preguntas sobre tu individual, un par de minutos.`, url: `${base}/#encuesta-${j}`, tag: `survey-${k}`, cta: 'Responder la encuesta' });
+        (out.survey = out.survey || []).push({ j, ...r }); upd.svAt = { ...(log.svAt || {}), ...(upd.svAt || {}), [k]: now }; note(k, { kind: 'survey', ...pick(r) });
+      }
+    }
     if (played(f) || ko <= now) continue;
+    // 0c) pedir la disponibilidad sola, N días antes del partido, si el capitán aún no la ha pedido
+    if (cfg.autoReq > 0 && !tie.availReq && !tie.availClosed && inSlot && dayDiff(f.date, today) <= cfg.autoReq && active.length) {
+      const req = { at: now, by: 'auto' }, base0 = (S.ties || {})[k];
+      await db.doc('seasons/' + id).update(base0 ? { ['ties.' + k + '.availReq']: req } : { ['ties.' + k]: { ...blankTieSrv(), availReq: req } });
+      tie.availReq = req;
+      const r = await send(active, { title: `¿Juegas la jornada ${j}?`, body: `${team} contra ${rival}, ${fecha} a las ${f.time || ''} (${lugar}). Responde en un toque.`, url: `${base}/#disponibilidad-${j}`, tag: `avail-${k}`, cta: 'Dar mi disponibilidad', ...where });
+      (out.req = out.req || []).push({ j, ...r }); note(k, { kind: 'req', ...pick(r) });
+      continue;   // los recordatorios empiezan en las próximas ejecuciones
+    }
     // 1) cambio de fecha u hora: avisar si el equipo ya estaba pendiente de esa jornada
     const sig = f.date + ' ' + (f.time || ''), prev = (log.sched || {})[k];
     if (prev && prev !== sig && cfg.sched && (tie.availReq || tie.lineupPub)) {
@@ -74,7 +103,7 @@ async function runSeason(A, db, id, S, { force, origin, now }) {
     }
     upd.sched[k] = sig;
     // 2) disponibilidad pendiente, persona a persona
-    if (tie.availReq && !tie.availClosed) {
+    if (tie.availReq && !tie.availClosed && inSlot) {
       const dl = tie.deadline ? new Date(tie.deadline).getTime() : madridMs(addDays(f.date, -(+((S.rules || {}).deadlineDays) || 0)), (S.rules || {}).deadlineTime || '21:00');
       if (now < dl) {
         const snap = await db.collection(`seasons/${id}/avail`).get(), done = new Set();
@@ -91,10 +120,12 @@ async function runSeason(A, db, id, S, { force, origin, now }) {
       }
     }
     // 3) recordatorio a los convocados, entre 6 y 36 horas antes
-    if (cfg.dayBefore !== false && tie.lineupPub && ko - now >= 6 * H && ko - now <= 36 * H && (force || !(log.dayAt || {})[k])) {
+    // el día antes (a la hora elegida) o el mismo día por la mañana; con «Ejecutar ahora», entre 36 y 6 horas antes
+    const dd = dayDiff(f.date, today), dayOk = force ? (ko - now >= 6 * H && ko - now <= 36 * H) : inSlot && ko - now >= 1 * H && (cfg.dayWhen === 'same' ? dd === 0 && slotNow === 'am' : dd === 1);
+    if (cfg.dayBefore !== false && tie.lineupPub && dayOk && (force || !(log.dayAt || {})[k])) {
       const pids = [...new Set([...(tie.convocados || []), ...(tie.subs || []), ...((tie.rubbers || []).flatMap(r => r.polo || []))])];
       if (pids.length) {
-        const r = await send(pids, { title: `Mañana juegas: jornada ${j}`, body: `${team} contra ${rival}, ${fecha} a las ${f.time || ''} (${lugar}, ${sd.name}). Revisa tu partido y el orden de juego en la app.`, url: `${base}/#jornada-${j}`, tag: `dayBefore-${k}`, cta: 'Ver mi partido', ...where });
+        const r = await send(pids, { title: dd === 0 ? `Hoy juegas: jornada ${j}` : `Mañana juegas: jornada ${j}`, body: `${team} contra ${rival}, ${fecha} a las ${f.time || ''} (${lugar}, ${sd.name}). Revisa tu partido y el orden de juego en la app.`, url: `${base}/#jornada-${j}`, tag: `dayBefore-${k}`, cta: 'Ver mi partido', ...where });
         out.dayBefore.push({ j, ...r }); upd.dayAt = { ...(log.dayAt || {}), ...(upd.dayAt || {}), [k]: now }; note(k, { kind: 'day', ...pick(r) });
       }
     }
@@ -130,11 +161,11 @@ module.exports = async (req, res) => {
     }
     const results = [];
     for (const { db, ids } of jobs) for (const id of ids) { const S = (await db.doc('seasons/' + id).get()).data(); if (S) results.push({ club: db.club, ...(await runSeason(A, db, id, S, { force, origin, now })) }); }
-    const n = results.reduce((a, r) => a + r.availability.length + r.dayBefore.length + r.sched.length + r.result.length, 0);
+    const n = results.reduce((a, r) => a + r.availability.length + r.dayBefore.length + r.sched.length + r.result.length + (r.survey || []).length + (r.req || []).length, 0);
     return res.status(200).json({ ok: true, avisos: n, results });
   } catch (e) {
     return sendErr(res, e);
   }
 };
 
-module.exports._test = { dueAvail, autoCfg, madridMs };
+module.exports._test = { dueAvail, autoCfg, madridMs, madridDay, madridHour, dayDiff };

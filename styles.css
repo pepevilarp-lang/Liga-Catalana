@@ -2082,3 +2082,10 @@ body.has-inapp .acc{padding-top:64px}
 .mom-drop.has small{position:absolute;right:10px;bottom:10px;background:rgba(10,42,32,.72);color:#fff;padding:4px 10px;border-radius:999px}
 .mom-big{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:12px;margin-top:12px;background:#0A2A20}
 .mom-say{font-size:1.15rem;line-height:1.5;margin:14px 0 0}
+/* Ajustes de avisos: filas claras (texto a la izquierda, control a la derecha) */
+.ax-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ax-row:last-of-type{border-bottom:0}
+.ax-row b{display:block;font-size:.95rem}.ax-row small{display:block;color:var(--muted);font-size:.8rem;line-height:1.35;margin-top:2px}
+.ax-row select{flex:none;max-width:56%;min-width:150px}
+.ax-row .sw{flex:none}
+.ax-to{display:flex;flex-wrap:wrap;gap:6px}
