@@ -19,7 +19,7 @@ function teamEvents(){ const ev=[];
   return ev.filter(e=>e.at<=Date.now()+6e4).sort((a,b)=>b.at-a.at).slice(0,6); }
 function activityBlock(){ const ev=teamEvents(); if(!ev.length) return '';
   return `<section class="sec"><div class="sec-h"><h2>Actividad del equipo</h2></div><ol class="feed">${ev.map(e=>`<li><a href="${e.href}"><i class="${e.ic}">${e.pid? avatar(player(e.pid),'sm') : svgi(e.i,17)}</i><div><b>${esc(e.t)}</b><span>${esc(e.s)}</span></div><time>${relTime(e.at)}</time></a></li>`).join('')}</ol></section>`; }
-const CSS_VERSION='20261224';
+const CSS_VERSION='20261225';
 function checkCssVersion(){ if(ui.cssChecked) return; ui.cssChecked=true; try{ const v=getComputedStyle(document.documentElement).getPropertyValue('--polo-css').trim().replace(/["']/g,''); if(v!==CSS_VERSION && (isAdmin||canManage)) setTimeout(()=>toast('Aviso para el administrador: falta subir el styles.css nuevo a GitHub; algunas pantallas pueden verse sin diseño.'),1500); }catch(e){} }
 
 function vInicio(){
@@ -31,8 +31,8 @@ function vInicio(){
   if(last){ const c=cronica(last.j);
     h+=`<section class="sec"><div class="sec-h"><h2>Último resultado</h2><a href="#jornada-${last.j}">Ver jornada ${last.j}</a></div>
     <div class="split"><div>${scoreboard(last,true)}</div><div><p class="cronica" style="margin-top:0">${esc(c.txt)}${c.partial?'<small>Faltan los resultados individuales; la crónica se completará cuando se carguen.</small>':''}</p>${S.published[jid(last.j)]?.mvp? mvpCard(last.j) : ''}</div></div></section>`; }
-  h+=`<section class="sec"><div class="sec-h"><h2>Clasificación</h2><a href="#clasificacion">${(mine.pj||mine.off)? mine.pos+'º, '+mine.pts+' puntos' : 'Liga completa'}</a></div>${standingsTable(st,true)}<p class="source">${standingsSource()}</p></section>`;
-  h+=myStatsBlock()+(nx? `<section class="sec">${ixJornadaCta(nx.j)}</section>` : '')+(photos._team?.d? `<figure class="teamph"><img src="${esc(photos._team.d)}" alt="Equipo del ${esc(CLUB.medium)}" loading="lazy"></figure>` : '')+activityBlock()+`</div>`;
+  h+=`<div class="duo-c"><section class="sec"><div class="sec-h"><h2>Clasificación</h2><a href="#clasificacion">${(mine.pj||mine.off)? mine.pos+'º, '+mine.pts+' puntos' : 'Liga completa'}</a></div>${standingsTable(st,true)}<p class="source">${standingsSource()}</p></section>`;
+  h+=myStatsBlock()+'</div>'+(nx? `<section class="sec">${ixJornadaCta(nx.j)}</section>` : '')+(photos._team?.d? `<figure class="teamph"><img src="${esc(photos._team.d)}" alt="Equipo del ${esc(CLUB.medium)}" loading="lazy"></figure>` : '')+activityBlock()+`</div>`;
   return h;
 }
 function leadersBlock(){
@@ -78,12 +78,12 @@ function callouts(nx){
 }
 function availSummary(j,{compact=false}={}){
   const a=availFor(j); const seg=(k,c)=>a[k].length? `<i style="flex:${a[k].length};background:${c}" title="${AV_LABEL[k]}: ${a[k].length}"></i>`:'';
-  return `<div class="avsum"><div class="avbar">${seg('yes','var(--win)')}${seg('maybe','var(--brass)')}${seg('no','var(--loss)')}${seg('none','var(--surface2)')}</div>
-    <div class="avlegend"><span><b>${a.yes.length}</b> disponibles</span><span><b>${a.maybe.length}</b> pendientes de confirmar</span><span><b>${a.no.length}</b> no disponibles</span><span><b>${a.none.length}</b> sin responder</span><span class="pc">Disponibilidad <b>${dec(a.pct*100)} %</b></span></div></div>`;
+  return `<div class="avsum"><div class="avbar">${seg('yes','var(--win)')}${seg('maybe','var(--maybe)')}${seg('no','var(--loss)')}${seg('none','var(--surface2)')}</div>
+    <div class="avlegend"><span class="yes"><b>${a.yes.length}</b> disponibles</span><span class="maybe"><b>${a.maybe.length}</b> por confirmar</span><span class="no"><b>${a.no.length}</b> no disponibles</span><span><b>${a.none.length}</b> sin responder</span><span class="pc">Disponibilidad <b>${dec(a.pct*100)} %</b></span></div></div>`;
 }
 function availBlock(f){
   const j=f.j, a=availFor(j), mine=me? avOf(me,j) : null, open=availOpen(f), dl=deadline(j);
-  let h=`<div class="panel"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Disponibilidad</b><span class="muted small">${open? 'Plazo hasta el '+esc(fmtDT(dl)) : deadlinePassed(j)? 'Plazo cerrado' : 'Se abre cuando el capitán la solicite'}</span></div>
+  let h=`<div class="panel"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="muted small">${open? 'Plazo hasta el '+esc(fmtDT(dl)) : deadlinePassed(j)? 'Plazo cerrado' : 'Se abre cuando el capitán la solicite'}</span></div>
     ${availSummary(j)}
     ${me && (open||mine)? `<div class="row" style="margin:6px 0 4px"><span class="small">Tu respuesta: <b>${mine? AV_LABEL[mine.s] : 'sin responder'}</b></span>${open?`<a class="btn sm ${mine?'ghost':'brass'}" href="#disponibilidad-${j}">${mine?'Cambiar':'Responder'}</a>`:''}</div>`:''}
     <div class="avail stagger" style="margin-top:10px">${['yes','maybe','no'].flatMap(k=>a[k].map(id=>`<span class="${k}">${avatar(player(id),'sm')}${esc(pname(id))}</span>`)).join('')}</div></div>`;
@@ -139,20 +139,22 @@ function vJornada(j){
   if(!(j>=1&&j<=NJ())) return vNotFound();
   const fs=S.fixtures.filter(f=>f.j===j), pf=fs.find(f=>f.home===POLO||f.away===POLO);
   let h=`<div class="wrap"><div class="pagehead"><div class="row" style="justify-content:space-between"><a class="textlink" href="#calendario">Calendario</a><span class="row">${j>1?`<a class="chip" href="#jornada-${j-1}">J${j-1}</a>`:''}${j<NJ()?`<a class="chip" href="#jornada-${j+1}">J${j+1}</a>`:''}</span></div>
-    <h1 style="margin-top:14px">Jornada ${j}</h1><p class="lede">${esc(fdate(poloFix(j)||fs[0],{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}, ${esc((poloFix(j)||fs[0]).time)} h ${movedTag(poloFix(j))}</p></div>`;
+    <h1 style="margin-top:14px">Jornada ${j}</h1><p class="lede cap1">${esc(fdate(poloFix(j)||fs[0],{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}, ${esc((poloFix(j)||fs[0]).time)} h ${movedTag(poloFix(j))}</p></div>`;
   if(!pf) h+=`<section class="sec"><div class="empty">El ${US} descansa en esta jornada.</div></section>`;
   else { const p=persp(pf), c=cronica(j), t=tie(j);
-    h+=`<section class="sec">${scoreboard(pf,true)}${storyPub(j)? storyCard(j) : c?`<p class="cronica">${esc(c.txt)}<small>Crónica generada a partir de los resultados confirmados.${c.partial?' Faltan los resultados individuales.':''}</small></p>`:''}</section>`;
-    h+=momentsBlock(j);
+    h+=`<section class="sec">${!isPlayed(pf) && !(tieFromRubbers(j)||{}).decided? `<div class="pista caja">${pistaCourt(pf)}</div>` : scoreboard(pf,true)}${storyPub(j)? storyCard(j) : c?`<p class="cronica">${esc(c.txt)}<small>Crónica generada a partir de los resultados confirmados.${c.partial?' Faltan los resultados individuales.':''}</small></p>`:''}</section>`;
+    const pst=posters(j), cartel=lineupVisible(j) && lineupList(j).length? `<div class="row" style="margin-top:16px"><button class="btn ghost" data-act="poster-open" data-j="${j}">Ver el cartel</button></div>` : '';
+    if(isPlayed(pf)) {
+      h+=`<section class="sec"><div class="sec-h"><h2>Partidos</h2></div>${pst? pst : '<div class="empty">Faltan los resultados de cada partido.</div>'}${cartel}</section>`;
+      h+=momentsBlock(j); }
     if(isPlayed(pf)) h+=`<section class="sec">${mvpCard(j)}${t?.moment?`<p class="cronica" style="font-size:1rem"><b>Momento de la jornada.</b> ${esc(t.moment)}</p>`:''}</section>`;
-    const pst=posters(j);
-    if(lineupVisible(j) && lineupList(j).length) h+=`<section class="sec"><div class="sec-h"><h2>Convocatoria</h2>${canManage&&!t.lineupPub?'<span class="muted small">Borrador, solo la ven los administradores</span>':''}</div>${lineupStrip(j)}<div class="row" style="margin-top:14px"><button class="btn" data-act="poster-open" data-j="${j}">Ver el cartel</button>${canManage?`<button class="btn ghost sm" data-act="go-admin" data-j="${j}" data-t="conv">Editar</button>`:''}</div></section>`;
-    h+=`<section class="sec"><div class="sec-h"><h2>Partidos</h2></div>${pst? pst+`<div style="margin-top:14px">${t.rubbers.map((r,i)=>rubberRow(r,i,pf)).join('')}</div>` : '<div class="empty">El orden de juego aparecerá cuando el capitán publique la convocatoria.</div>'}</section>`;
+    if(!isPlayed(pf) && lineupVisible(j) && lineupList(j).length) h+=`<section class="sec"><div class="sec-h"><h2>Convocatoria</h2>${canManage&&!t.lineupPub?'<span class="muted small">Borrador, solo la ven los administradores</span>':''}</div>${pst? pst+((t.subs||[]).length? `<p class="suplentes">Suplentes: ${t.subs.map(x=>esc(pname(x))).join(', ')}</p>` : '') : lineupStrip(j)}<div class="row" style="margin-top:14px"><button class="btn" data-act="poster-open" data-j="${j}">Ver el cartel</button>${canManage?`<button class="btn ghost sm" data-act="go-admin" data-j="${j}" data-t="conv">Editar</button>`:''}</div></section>`;
+    else if(!isPlayed(pf)) h+=`<section class="sec"><div class="sec-h"><h2>Partidos</h2></div>${pst? pst : '<div class="empty">El orden de juego aparecerá cuando el capitán publique la convocatoria.</div>'}</section>`;
     if(!isPlayed(pf)) h+=`<section class="sec"><div class="sec-h"><h2>Disponibilidad</h2>${canManage?`<button class="textlink" data-act="go-admin" data-j="${j}" data-t="disp">Panel del capitán</button>`:''}</div>${availBlock(pf)}</section>`;
     if(pendingSurveys().includes(j)) h+=`<section class="sec"><div class="callout"><div><b>${ixFichaPending(j)? 'Falta la ficha de tu partido' : 'Tu encuesta de esta jornada'}</b><span>${ixFichaPending(j)? 'Con ella se construye tu informe de jugador.' : 'Solo la responden quienes jugaron.'}</span></div><div class="row"><a class="btn light" href="#encuesta-${j}">${ixFichaPending(j)? 'Completar' : 'Responder'}</a></div></div></section>`;
     const hist=teamStats().vs[p.rival];
     h+=`<section class="sec">${ixJornadaCta(j)}</section>`;
-    h+=`<section class="sec"><div class="sec-h"><h2>Contra ${esc(clubName(p.rival))}</h2></div>${crest(p.rival,'')}${hist? `<p>Esta temporada: ${hist.w} ${hist.w===1?'victoria':'victorias'} y ${hist.l} ${hist.l===1?'derrota':'derrotas'}, ${hist.rw}-${hist.rl} en partidos.</p>`:'<p class="muted">Primer enfrentamiento de la temporada.</p>'}</section>`; }
+    h+=`<section class="sec"><div class="sec-h"><h2>Contra ${esc(clubName(p.rival))}</h2></div><div class="contra">${crest(p.rival,'')}${hist? `<p>Esta temporada: ${hist.w} ${hist.w===1?'victoria':'victorias'} y ${hist.l} ${hist.l===1?'derrota':'derrotas'}, ${hist.rw}-${hist.rl} en partidos.</p>`:'<p class="muted">Primer enfrentamiento de la temporada.</p>'}</div></section>`; }
   h+=`<section class="sec"><div class="sec-h"><h2>Resto de la jornada</h2></div><table><tbody>${fs.filter(f=>f!==pf).map(f=>`<tr><td>${esc(team(f.home).name)} <span class="muted">contra</span> ${esc(team(f.away).name)}</td><td>${isPlayed(f)?`<b>${f.hs}-${f.as}</b>`:'<span class="muted">Pendiente</span>'}</td></tr>`).join('')}</tbody></table><p class="source">Fuente: FCT.</p></section></div>`;
   return h;
 }

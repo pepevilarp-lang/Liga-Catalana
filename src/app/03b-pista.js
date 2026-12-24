@@ -24,19 +24,26 @@ function pistaTurn(f){
 }
 function pistaHero(f){
   if(!f) return `<section class="pista solo"><div class="wrap"><h1>${esc(teamLabel())}</h1><p>${S.fixtures.length? 'No quedan jornadas por jugar esta temporada.' : 'El calendario aparecerá aquí en cuanto se cargue.'}</p></div></section>`;
-  const p=persp(f), j=f.j, t=tie(j)||{}, sd=sedeOf(f), tr=tieFromRubbers(j), live=tr&&tr.decided;
-  const names=t.lineupPub? (t.rubbers||[]).filter(r=>r.type==='S'&&(r.polo||[]).length) : [];
+  const p=persp(f), j=f.j;
   const day=fdate(f,{weekday:'long',day:'numeric',month:'long'});
   return `<section class="pista"><div class="wrap">
     <h1 class="sr">${esc(teamLabel())}: jornada ${j} contra ${esc(clubName(p.rival))}</h1>
     <div class="pista-h"><b>Jornada ${j}</b><span>${esc(day[0].toUpperCase()+day.slice(1))} ${movedTag(f)}</span></div>
-    <a class="cancha" href="#jornada-${j}" aria-label="Ver la jornada ${j}">${pistaLines(false)}${pistaLines(true)}
+    ${pistaCourt(f)}
+    ${pistaTurn(f)}</div></section>`;
+}
+// La pista sola: también es la cabecera de una jornada por jugar
+function pistaCourt(f){
+  const p=persp(f), j=f.j, t=tie(j)||{}, sd=sedeOf(f), tr=tieFromRubbers(j), live=tr&&tr.decided;
+  const names=t.lineupPub? (t.rubbers||[]).filter(r=>r.type==='S'&&(r.polo||[]).length) : [];
+  const yes=me && !t.lineupPub && (avOf(me,j)||{}).s==='yes';   // «Puedo»: tu pelota queda dentro de la pista
+  const drop=Date.now()-(ui.bola||0);   // si se repinta a media caída (al guardarse), sigue por donde iba
+  return `<a class="cancha" href="#jornada-${j}" aria-label="Ver la jornada ${j}">${pistaLines(false)}${pistaLines(true)}
       <span class="lado riv">${crest(p.rival)}<b>${esc(team(p.rival).short)}</b><small>${esc(pistaTeam(p.rival))}</small></span>
       <span class="red"><b>${live? tr.w+'-'+tr.l : esc(f.time)}</b><small>${live? 'En juego' : esc(countdown(f))}</small></span>
-      <span class="lado us">${names.length? `<span class="once">${names.map(r=>`<i class="${r.polo.includes(me)?'yo':''}"><em>${r.n}</em>${esc(pname(r.polo[0]))}</i>`).join('')}</span>` : crest(POLO)}<b>${esc(teamLabel())}</b><small>${esc(pistaTeam(POLO))}</small></span>
+      <span class="lado us">${names.length? `<span class="once">${names.map(r=>`<i class="${r.polo.includes(me)?'yo':''}"><em>${r.n}</em>${esc(pname(r.polo[0]))}</i>`).join('')}</span>` : crest(POLO)}<b>${esc(teamLabel())}</b><small>${esc(pistaTeam(POLO))}</small>${yes? `<i class="bola ${drop<950?'cae':''}" style="animation-delay:-${Math.min(drop,950)}ms" aria-hidden="true"></i>` : ''}</span>
     </a>
-    <p class="pista-f"><span>${p.home? 'En casa' : 'Fuera, en '+esc(clubName(p.rival))}</span><a href="${esc(sd.url)}" target="_blank" rel="noopener">Cómo llegar</a></p>
-    ${pistaTurn(f)}</div></section>`;
+    <p class="pista-f"><span>${p.home? 'En casa' : 'Fuera, en '+esc(clubName(p.rival))}</span><a href="${esc(sd.url)}" target="_blank" rel="noopener">Cómo llegar</a></p>`;
 }
 
 /* Gestión del capitán en Inicio: en qué paso está la jornada y el botón del siguiente. El partido ya se ve arriba. */

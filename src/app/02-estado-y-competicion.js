@@ -268,11 +268,11 @@ function posters(j){
   const f=poloFix(j); if(!f) return ''; const t=tie(j); const p=persp(f); const tr=tieFromRubbers(j);
   const any = t && t.rubbers.some(r=>(r.polo||[]).length);
   if(!any || !lineupVisible(j)) return '';
-  return `<div class="posters stagger">${t.rubbers.map((r,i)=>{ const c=rubberCalc(r);
-    if(r.type==='D' && !(r.polo||[]).length && !(tr&&tr.needsDoubles)) return '';
-    const left = r.type==='D'? `<span class="duo">${(r.polo.length?r.polo:['','']).map(id=>avatar(player(id))).join('')}</span><span>${r.polo.length? r.polo.map(id=>esc(pname(id).split(' ')[0])).join(' y ') : 'Pareja por decidir'}</span>` : `${avatar(player(r.polo[0]))}<span>${esc(pname(r.polo[0]))}</span>`;
-    return `<button class="poster press" data-present="${j}:${i}">${c.res? resBadge(c.res):''}<span class="lab">${RUBBERS[i].label}</span>
-      <span class="side">${left}</span><span class="vsx">VS</span><span class="side">${crest(p.rival)}<span>${esc(team(p.rival).short)}</span></span>
-      <span class="score">${c.sets.length? c.sets.map(s=>s.join('-')).join('  ') : 'Toca para ver la presentación'}</span></button>`; }).join('')}</div>`;
+  return `<div class="acta">${t.rubbers.map((r,i)=>{ const c=rubberCalc(r), dbl=r.type==='D';
+    if(dbl && !(r.polo||[]).length && !(tr&&tr.needsDoubles)) return '';
+    const who=(r.polo||[]).filter(Boolean), name= who.length? who.map(id=>dbl? pname(id).split(' ')[0] : pname(id)).map(esc).join(' y ') : dbl? 'Pareja por decidir' : 'Por designar';
+    const sub=[r.riv? 'contra '+r.riv : '', r.note||''].filter(Boolean).join('. ');
+    return `<button class="pt ${c.res||''} ${who.includes(me)?'yo':''}" data-present="${j}:${i}" aria-label="${esc(RUBBERS[i].label)}: ${name}${c.res? c.res==='W'?', ganado':', perdido' : ''}"><span class="pt-n">${dbl?'D':r.n}</span><span class="pt-a">${(who.length?who:['']).map(id=>avatar(player(id),'sm')).join('')}</span>
+      <span class="pt-w"><b>${name}</b>${sub? `<small>${esc(sub)}</small>` : ''}</span><span class="pt-s">${c.sets.map(x=>`<i class="${x[0]>x[1]?'g':''}">${x.join('-')}</i>`).join('')}</span><span class="pt-r" aria-hidden="true"></span></button>`; }).join('')}</div>`;
 }
 
