@@ -117,38 +117,38 @@ function wrapLines(g,txt,maxW,maxL){ const words=String(txt||'').split(/\s+/).fi
   if(out.length>maxL){ out.length=maxL; out[maxL-1]=out[maxL-1].replace(/\s+\S*$/,'')+'…'; } return out; }
 async function drawStory(cv,j,draft){
   const W=1080,H=1920,M=80; cv.width=W; cv.height=H; const g=cv.getContext('2d');
-  try{ await Promise.all([document.fonts.load('800 80px Archivo'),document.fonts.load('600 40px Archivo')]); }catch(e){}
+  try{ await Promise.all([document.fonts.load('800 80px "Mona Sans"'),document.fonts.load('600 40px "Mona Sans"')]); }catch(e){}
   const s=draft? {...(storyOf(j)||{}),...(storyDraft[j]||{})} : (storyPub(j)||storyLocal(j)), f=poloFix(j), p=persp(f), mvp=S.published[jid(j)]?.mvp, win=p.ps>p.rs;
-  const native='fontStretch' in g, font=(w,sz,cond)=>{ g.font=`${w} ${sz}px Archivo, Arial, sans-serif`; if(native) g.fontStretch=cond?'condensed':'normal'; };
+  const native='fontStretch' in g, font=(w,sz,cond)=>{ g.font=`${w} ${sz}px "Mona Sans", Arial, sans-serif`; if(native) g.fontStretch=cond?'condensed':'normal'; };
   // Composición de abajo arriba: pie, titular, antetítulo, rival, marcador
   const footY=H-M; font(800,76,true); const tl=wrapLines(g,s.title,W-M*2,3), lh=84, tY=footY-118, t0=tY-lh*(tl.length-1);
   const kY=t0-112, rY=kY-96, sY=rY-78, eY=sY-262;
-  g.fillStyle='#0A2A20'; g.fillRect(0,0,W,H);
+  g.fillStyle='#14224A'; g.fillRect(0,0,W,H);
   const im=await loadImg(storyPhoto(j));
   if(im){ const ph=Math.min(H,eY+260); coverImg(g,im,0,0,W,ph,.5,.4);
-    let gr=g.createLinearGradient(0,ph*.45,0,ph); gr.addColorStop(0,'rgba(10,42,32,0)'); gr.addColorStop(1,'rgba(10,42,32,1)'); g.fillStyle=gr; g.fillRect(0,0,W,ph);
-    gr=g.createLinearGradient(0,0,0,300); gr.addColorStop(0,'rgba(6,24,18,.7)'); gr.addColorStop(1,'rgba(6,24,18,0)'); g.fillStyle=gr; g.fillRect(0,0,W,300); }
-  else { let rg=g.createRadialGradient(W*.2,H*.12,0,W*.2,H*.12,W); rg.addColorStop(0,'rgba(42,122,95,.5)'); rg.addColorStop(1,'rgba(42,122,95,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
-    g.save(); g.strokeStyle='rgba(226,196,124,.14)'; g.lineWidth=3; const cx=M, cy=M*2.4, cw=W-M*2, ch=eY-cy-80; g.strokeRect(cx,cy,cw,ch); g.strokeRect(cx+cw*.12,cy,cw*.76,ch);
+    let gr=g.createLinearGradient(0,ph*.45,0,ph); gr.addColorStop(0,'rgba(20,34,74,0)'); gr.addColorStop(1,'rgba(20,34,74,1)'); g.fillStyle=gr; g.fillRect(0,0,W,ph);
+    gr=g.createLinearGradient(0,0,0,300); gr.addColorStop(0,'rgba(7,13,28,.7)'); gr.addColorStop(1,'rgba(7,13,28,0)'); g.fillStyle=gr; g.fillRect(0,0,W,300); }
+  else { let rg=g.createRadialGradient(W*.2,H*.12,0,W*.2,H*.12,W); rg.addColorStop(0,'rgba(44,66,128,0)'); rg.addColorStop(1,'rgba(44,66,128,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+    g.save(); g.strokeStyle='rgba(255,255,255,.22)'; g.lineWidth=3; const cx=M, cy=M*2.4, cw=W-M*2, ch=eY-cy-80; g.strokeRect(cx,cy,cw,ch); g.strokeRect(cx+cw*.12,cy,cw*.76,ch);
     g.beginPath(); g.moveTo(cx+cw*.12,cy+ch*.3); g.lineTo(cx+cw*.88,cy+ch*.3); g.moveTo(cx+cw*.12,cy+ch*.7); g.lineTo(cx+cw*.88,cy+ch*.7); g.moveTo(W/2,cy+ch*.3); g.lineTo(W/2,cy+ch*.7); g.stroke(); g.restore(); }
   // Cabecera: escudo y club
   const ci=await loadImg(ASSET.crestSm); let hx=M; if(ci){ const h=84, w=h*ci.width/ci.height; g.drawImage(ci,M,M-10,w,h); hx=M+w+22; }
-  dtext(g,String(CLUB.name||'').toUpperCase(),hx,M+26,{size:26,weight:700,color:'#E2C47C',maxW:W-hx-M,ls:3});
-  dtext(g,'Sección de tenis',hx,M+62,{size:26,weight:500,color:'#D9E3DD',maxW:W-hx-M});
+  dtext(g,String(CLUB.name||''),hx,M+26,{size:26,weight:700,color:'#FFFFFF',maxW:W-hx-M});
+  dtext(g,'Sección de tenis',hx,M+62,{size:26,weight:500,color:'#D9DCE3',maxW:W-hx-M});
   // Marcador
-  dtext(g,`LLIGA CATALANA · JORNADA ${j}`,M,eY,{size:28,weight:700,color:'#E2C47C',ls:5,maxW:W-M*2});
-  dtext(g,`${p.ps}–${p.rs}`,M-6,sY,{size:250,weight:800,cond:true,color:win?'#F1F4EF':'#D9E3DD'});
-  dtext(g,`${US} contra ${clubName(p.rival)} · ${p.home?'En casa':'Fuera'}`,M,rY,{size:38,weight:600,color:'#A9BDB3',maxW:W-M*2});
+  dtext(g,`Lliga Catalana, jornada ${j}`,M,eY,{size:28,weight:700,color:'#FFFFFF',maxW:W-M*2});
+  dtext(g,`${p.ps}–${p.rs}`,M-6,sY,{size:250,weight:800,cond:true,color:win?'#EFF0F4':'#D9DCE3'});
+  dtext(g,`${US} contra ${clubName(p.rival)} · ${p.home?'En casa':'Fuera'}`,M,rY,{size:38,weight:600,color:'#A9AFBD',maxW:W-M*2});
   // Antetítulo en píldora
-  if(s.kicker){ font(700,30,false); if('letterSpacing' in g) g.letterSpacing='2px'; const k=String(s.kicker).toUpperCase(), kw=Math.min(W-M*2,g.measureText(k).width+48), kh=56;
-    g.fillStyle='#E2C47C'; rrect(g,M,kY-kh+12,kw,kh,kh/2); g.fill(); if('letterSpacing' in g) g.letterSpacing='0px';
-    dtext(g,k,M+24,kY-6,{size:30,weight:700,color:'#0A2A20',ls:2,maxW:kw-48}); }
+  if(s.kicker){ font(700,30,false); if('letterSpacing' in g) g.letterSpacing='2px'; const k=String(s.kicker), kw=Math.min(W-M*2,g.measureText(k).width+48), kh=56;
+    g.fillStyle='#E2F24A'; rrect(g,M,kY-kh+12,kw,kh,6); g.fill(); if('letterSpacing' in g) g.letterSpacing='0px';
+    dtext(g,k,M+24,kY-6,{size:30,weight:700,color:'#0B142B',ls:2,maxW:kw-48}); }
   // Titular
   font(800,76,true); g.fillStyle='#FFFFFF'; g.textAlign='left'; g.textBaseline='alphabetic'; tl.forEach((l,i)=>g.fillText(l,M,t0+i*lh));
   // Pie
-  g.fillStyle='rgba(226,196,124,.35)'; g.fillRect(M,footY-64,W-M*2,2);
-  dtext(g,fdate(f,{day:'numeric',month:'long',year:'numeric'}),M,footY,{size:28,weight:500,color:'#A9BDB3'});
-  if(mvp) dtext(g,'MVP · '+pname(mvp),W-M,footY,{size:30,weight:700,color:'#E2C47C',align:'right',maxW:(W-M*2)*.6});
+  g.fillStyle='rgba(226,242,74,.35)'; g.fillRect(M,footY-64,W-M*2,2);
+  dtext(g,fdate(f,{day:'numeric',month:'long',year:'numeric'}),M,footY,{size:28,weight:500,color:'#A9AFBD'});
+  if(mvp) dtext(g,'MVP · '+pname(mvp),W-M,footY,{size:30,weight:700,color:'#E2F24A',align:'right',maxW:(W-M*2)*.6});
 }
 function openStoryModal(j,draft){
   let m=$('.pmodal'); if(!m){ m=document.createElement('div'); m.className='pmodal'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); document.body.appendChild(m); }

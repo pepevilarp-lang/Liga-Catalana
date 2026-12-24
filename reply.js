@@ -6,20 +6,20 @@
   try { t = new URLSearchParams(location.search).get('r'); } catch (e) {}
   if (!t || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{22}$/.test(t)) return;
 
-  var css = '#lc-reply{position:fixed;inset:0;z-index:2147483000;background:#0F3B2E;color:#F1F4EF;display:flex;align-items:center;justify-content:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top));font-family:Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}'
+  var css = '#lc-reply{position:fixed;inset:0;z-index:2147483000;background:#B8452A;color:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top));font-family:"Mona Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}'
     + '#lc-reply .rc{width:100%;max-width:380px;text-align:center}'
     + '#lc-reply img{width:64px;height:64px;object-fit:contain;margin:0 auto 18px;display:block}'
-    + '#lc-reply .k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#E2C47C;font-weight:700;margin:0 0 10px}'
+    + '#lc-reply .k{font-size:12px;color:#E2F24A;font-weight:700;margin:0 0 10px}'
     + '#lc-reply h1{font-size:28px;line-height:1.15;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}'
-    + '#lc-reply .m{color:#A9BDB3;font-size:15px;line-height:1.45;margin:0 0 26px}'
-    + '#lc-reply .b{display:block;width:100%;border:0;border-radius:999px;padding:17px 20px;font-family:inherit;font-weight:700;font-size:17px;line-height:1;margin:0 0 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}'
+    + '#lc-reply .m{color:#FFE3DA;font-size:15px;line-height:1.45;margin:0 0 26px}'
+    + '#lc-reply .b{display:block;width:100%;border:0;border-radius:4px;padding:17px 20px;font-family:inherit;font-weight:700;font-size:17px;line-height:1;margin:0 0 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}'
     + '#lc-reply .b:active{transform:scale(.97)}'
-    + '#lc-reply .y{background:#E2C47C;color:#13241E}'
-    + '#lc-reply .n{background:transparent;color:#F1F4EF;box-shadow:inset 0 0 0 1.5px rgba(241,244,239,.45)}'
-    + '#lc-reply .on{box-shadow:0 0 0 3px #F1F4EF}'
-    + '#lc-reply .a{display:inline-block;margin-top:14px;color:#A9BDB3;font-size:14px;text-decoration:underline;background:none;border:0;font-family:inherit;cursor:pointer}'
+    + '#lc-reply .y{background:#E2F24A;color:#111A36}'
+    + '#lc-reply .n{background:transparent;color:#FFFFFF;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}'
+    + '#lc-reply .on{box-shadow:0 0 0 3px #FFFFFF}'
+    + '#lc-reply .a{display:inline-block;margin-top:14px;color:#FFE3DA;font-size:14px;text-decoration:underline;background:none;border:0;font-family:inherit;cursor:pointer}'
     + '#lc-reply .ok{font-size:54px;line-height:1;margin:0 0 14px}'
-    + '#lc-reply .sp{width:28px;height:28px;border-radius:50%;border:3px solid rgba(241,244,239,.25);border-top-color:#E2C47C;margin:30px auto;animation:lcr 0.8s linear infinite}'
+    + '#lc-reply .sp{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#E2F24A;margin:30px auto;animation:lcr 0.8s linear infinite}'
     + '@keyframes lcr{to{transform:rotate(360deg)}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var box = document.createElement('div'); box.id = 'lc-reply'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-live', 'polite');
@@ -49,7 +49,7 @@
         + 'La disponibilidad de esta jornada ya está cerrada. Si algo cambia, habla con tu capitán.</p><button class="b y" data-open>Abrir la app</button>');
       return;
     }
-    show(head(i) + '<p class="m" style="margin-top:-12px;color:#F1F4EF;font-size:17px">' + hi + '</p>'
+    show(head(i) + '<p class="m" style="margin-top:-12px;color:#FFFFFF;font-size:17px">' + hi + '</p>'
       + '<button class="b y' + (i.answer === 'yes' ? ' on' : '') + '" data-v="yes">Puedo</button>'
       + '<button class="b n' + (i.answer === 'no' ? ' on' : '') + '" data-v="no">No puedo</button>'
       + (i.answer ? '<p class="m" style="margin:6px 0 0">Ya respondiste: <b>' + (i.answer === 'yes' ? 'puedes' : 'no puedes') + '</b>. Puedes cambiarlo.</p>' : '')

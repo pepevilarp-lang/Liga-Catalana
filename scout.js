@@ -141,7 +141,7 @@ function ixStepCard(){
     body=`<h4 class="ix-h4">La pista <small>varias</small></h4>${ixChips('pista',IX.pista,u.x,'',true)}<h4 class="ix-h4">El tiempo <small>varias</small></h4>${ixChips('clima',IX.clima,u.x,'',true)}`;
   }
   const filled = st.k==='riv'? !!(m.riv||'').trim() : st.k==='mine'? ixArr(m.mc).length+ixArr(m.lc).length>0 : st.k==='his'? ixArr(m.rd).length+ixArr(m.rw).length>0 || !!m.cab : st.k==='how'? !!(m.rend||m.fis) : ixArr(u.x.pista).length+ixArr(u.x.clima).length>0;
-  return `<div class="survey ix-sv"><div class="qsec"><span class="ix-tag">🎾 ${tag}</span> ${u.step+1} de ${total}</div><div class="prog"><i style="width:${Math.round(u.step*100/total)}%"></i></div>
+  return `<div class="survey ix-sv"><div class="qsec"><span class="ix-tag">${tag}</span> ${u.step+1} de ${total}</div><div class="prog"><i style="width:${Math.round(u.step*100/total)}%"></i></div>
     <div class="qbody" key="ix${u.step}"><p class="q">${q}</p>${body}</div>
     <div class="nav"><button class="btn ghost" data-act="survey-prev" ${u.step===0?'disabled':''}>Atrás</button><button class="btn${filled?' brass':''}" data-act="survey-next">${filled?'Siguiente':'Saltar'}</button></div></div>`;
 }
@@ -203,7 +203,7 @@ const ixThreatLbl = v => v>=72? 'PELIGRO MÁXIMO' : v>=56? 'RIVAL DURO' : v>=40?
 const ixThreatCol = v => v>=72? 'var(--ix-bad)' : v>=56? '#F08A4B' : v>=40? 'var(--ix-mid)' : 'var(--ix-good)';
 function ixForm(s){ const r=s.rend5? (s.rend5-1)/4 : .5, f=s.fis5? (s.fis5-1)/4 : .5; return Math.round(100*(0.5*s.wr5 + 0.25*r + 0.25*f)); }
 const ixFormLbl = v => v>=75? 'EN LLAMAS' : v>=58? 'EN FORMA' : v>=42? 'REGULAR' : 'A RECUPERAR';
-const ixFormCol = v => v>=75? 'var(--ix-good)' : v>=58? '#9BD36A' : v>=42? 'var(--ix-mid)' : 'var(--ix-bad)';
+const ixFormCol = v => v>=75? 'var(--ix-good)' : v>=58? '#8795B6' : v>=42? 'var(--ix-mid)' : 'var(--ix-bad)';
 
 /* Publicación: los capitanes leen todas las encuestas y publican solo los agregados de los rivales */
 let ixPub=null, ixPubKey='', ixPubUnsub=null, ixPubT=null, ixLast='';
@@ -242,7 +242,7 @@ function ixClay(uid){ return `<defs><linearGradient id="clay${uid}" x1="0" y1="0
   <pattern id="grain${uid}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".6" fill="rgba(255,255,255,.07)"/><circle cx="4" cy="4" r=".5" fill="rgba(0,0,0,.09)"/></pattern>
   ${['good','mid','bad'].map(k=>`<radialGradient id="h${k}${uid}"><stop offset="0" stop-color="var(--ix-${k})" stop-opacity=".95"/><stop offset=".55" stop-color="var(--ix-${k})" stop-opacity=".45"/><stop offset="1" stop-color="var(--ix-${k})" stop-opacity="0"/></radialGradient>`).join('')}</defs>
   <rect x="6" y="-20" width="288" height="514" rx="12" fill="url(#clay${uid})"/><rect x="6" y="-20" width="288" height="514" rx="12" fill="url(#grain${uid})"/>
-  <rect x="6" y="250" width="288" height="244" fill="rgba(6,22,16,.42)"/>`; }
+  <rect x="6" y="250" width="288" height="244" fill="rgba(8,13,28,.42)"/>`; }
 function ixLines(){ return `<g class="ix-lines"><rect x="40" y="40" width="220" height="420"/><line x1="62" y1="40" x2="62" y2="460"/><line x1="238" y1="40" x2="238" y2="460"/>
   <line x1="62" y1="142" x2="238" y2="142"/><line x1="62" y1="358" x2="238" y2="358"/><line x1="150" y1="142" x2="150" y2="358"/><line x1="150" y1="40" x2="150" y2="46"/><line x1="150" y1="454" x2="150" y2="460"/></g>
   <line x1="28" y1="250" x2="272" y2="250" class="ix-net"/>`; }
@@ -263,7 +263,7 @@ function ixCourt(data, mode, hand, uid){
   if(pick){ const [x0,y]=IX_POS[pick.k], x=X(x0), d=ixArc([150,440],[x,y+4],90);
     aim=`<g class="ix-aim"><path d="${d}" class="ix-traj"/><circle cx="${x}" cy="${y}" r="22" class="ix-ring"/><circle cx="${x}" cy="${y}" r="22" class="ix-ring r2"/>
       ${mv? `<circle r="5.5" class="ix-ball"><animateMotion dur="2.2s" repeatCount="indefinite" path="${d}" keyPoints="0;1;1" keyTimes="0;.75;1" calcMode="linear"/></circle>` : `<circle cx="${x}" cy="${y+4}" r="5.5" class="ix-ball"/>`}
-      <text x="150" y="476" class="ix-aimtxt">${mode==='rival'? '🎯 ATACA AQUÍ · ' : '🛠️ A REFORZAR · '}${esc(pick.k.toUpperCase())}</text></g>`; }
+      <text x="150" y="476" class="ix-aimtxt">${mode==='rival'? 'ATACA AQUÍ · ' : 'A REFORZAR · '}${esc(pick.k.toUpperCase())}</text></g>`; }
   return `<svg class="ix-court" viewBox="0 -26 300 526" role="img" aria-label="${mode==='rival'?'Mapa de sus golpes en la pista':'Mapa de tus golpes en la pista'}">${ixClay(uid)}${ixLines()}
     <text x="150" y="268" class="ix-side">RED</text><text x="150" y="405" class="ix-side big">${mode==='rival'?'TU CAMPO':'PISTA'}</text>${heat}${aim}${dots}</svg>`;
 }
@@ -280,7 +280,7 @@ function ixRadar(series){   // series: [{v:k=>-1..1, cls, color}]
 function ixRing(v, lbl, col, cap){ const C=263.9, off=C*(1-v/100);
   return `<div class="ix-ringbox"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="bg"/><circle cx="50" cy="50" r="42" class="v" style="--off:${off.toFixed(1)};stroke:${col}"/></svg>
     <div class="ix-rv"><b data-ixc="${v}">${v}</b><span>${esc(cap)}</span><em style="color:${col}">${esc(lbl)}</em></div></div>`; }
-function ixDonut(map){ const cols=['#5DBB83','#E2C47C','#6FA8DC','#E07A62','#B48EDB','#4FC3B5'], e=Object.entries(map||{}).sort((a,b)=>b[1]-a[1]); let acc=0; const C=2*Math.PI*36, tot=e.reduce((t,x)=>t+x[1],0)||1;
+function ixDonut(map){ const cols=['#5DBB83','#E2F24A','#6FA8DC','#E07A62','#B48EDB','#6D7EA5'], e=Object.entries(map||{}).sort((a,b)=>b[1]-a[1]); let acc=0; const C=2*Math.PI*36, tot=e.reduce((t,x)=>t+x[1],0)||1;
   const segs=e.map(([k,v],i)=>{ const len=C*v/tot, s=`<circle cx="50" cy="50" r="36" class="ix-seg" style="stroke:${cols[i%6]};stroke-dasharray:${len.toFixed(1)} ${C.toFixed(1)};stroke-dashoffset:${(-acc).toFixed(1)}"/>`; acc+=len; return s; }).join('');
   return e.length? `<div class="ix-donut"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36" class="bg"/>${segs}</svg><ul>${e.map(([k,v],i)=>`<li><i style="background:${cols[i%6]}"></i>${esc(k)}<b>${Math.round(v/tot*100)}%</b></li>`).join('')}</ul></div>` : '<p class="ix-mini">Aún sin datos.</p>'; }
 function ixPlay(key, hand, idx){ const P0=IX_PLAYS[key]; if(!P0) return '';
@@ -305,7 +305,7 @@ function ixTimeline(E){ const W=420, H=200, P=26, n=E.length; if(n<2){ const e=E
 const ixSec = (i,title,body,cls='') => `<section class="ix-sec ${cls}" style="--d:${(0.07*i).toFixed(2)}s"><h3 class="ix-h">${title}</h3>${body}</section>`;
 function ixHero(o){ return `<div class="ix-hero"><div class="ix-glow"></div><div class="ix-gridbg"></div>
   <div class="ix-photo">${o.photo? `<img src="${esc(o.photo)}" alt="">` : o.crest? o.crest : `<span>${esc(o.ini||'?')}</span>`}</div><div class="ix-scan"></div>
-  <div class="ix-ht"><div class="ix-stamp">${esc(o.stamp)}</div><div class="ix-kick">${esc(o.kick)}</div><h1 class="ix-name">${esc(o.name)}</h1>${o.sub?`<div class="ix-sub">${o.sub}</div>`:''}${o.chips?`<div class="ix-chips">${o.chips}</div>`:''}</div>${o.ring||''}</div>`; }
+  <div class="ix-ht"><div class="ix-kick">${esc(o.kick)}</div><h1 class="ix-name">${esc(o.name)}</h1>${o.sub?`<div class="ix-sub">${o.sub}</div>`:''}${o.chips?`<div class="ix-chips">${o.chips}</div>`:''}</div>${o.ring||''}</div>`; }
 const ixBack = (href,txt) => `<a class="ix-back" href="${href}">← ${esc(txt)}</a>`;
 
 /* ---------- Informe del jugador ---------- */
@@ -316,7 +316,7 @@ function vIxPlayer(pid){
   const E=ixEntries(pid,bal), s=ixSelf(E), first=p.name.split(' ')[0], hand=/zurd/i.test(profiles?.[pid]?.hand||'')? 'zurdo' : 'diestro';
   const hero=ixHero({stamp:own?'EXPEDIENTE · PERSONAL':'EXPEDIENTE · CAPITÁN', kick:`Informe de jugador · ${teamLabel()} · ${viewSeason}`, name:p.name, photo:photos?.[pid]?.d, ini:p.name.split(' ').map(x=>x[0]).slice(0,2).join(''),
     sub: s? `${s.n} ${s.n===1?'partido analizado':'partidos analizados'}` : 'Aún sin fichas de partido',
-    chips: s? `<span>🏆 ${s.w}V · ${s.l}D</span><span>🎾 ${E.filter(e=>e.type==='S').length} ind. · ${E.filter(e=>e.type==='D').length} dob.</span><span>✋ ${hand==='zurdo'?'Zurdo':'Diestro'}</span>` : '',
+    chips: s? `<span>${s.w}V · ${s.l}D</span><span>${E.filter(e=>e.type==='S').length} ind. · ${E.filter(e=>e.type==='D').length} dob.</span><span>${hand==='zurdo'?'Zurdo':'Diestro'}</span>` : '',
     ring: s? ixRing(ixForm(s),ixFormLbl(ixForm(s)),ixFormCol(ixForm(s)),'FORMA') : ''});
   const back=ixBack(own? '#yo' : '#jugador-'+pid, own? 'Yo' : p.name);
   if(!s) return `<div class="ix-rep">${back}${hero}<div class="ix-body"><div class="ix-locked"><div class="ix-lock">🔒</div><b>Tu informe se desbloquea con tu primera ficha de partido</b>
@@ -342,12 +342,12 @@ function vIxPlayer(pid){
       ${ixSec(1,'🗺️ Tu mapa de golpes',`<div class="ix-tilt">${ixCourt(data,'self',hand,'S')}</div><div class="ix-legend"><span><i class="lg-good"></i>Confías</span><span><i class="lg-mid"></i>Depende</span><span><i class="lg-bad"></i>Te cuesta</span><span class="ix-mini">Más grande = lo nombras más</span></div>`,'dark')}
       <div class="ix-col">
         <div class="ix-card weapon"><div class="ix-k">⚔️ Tu arma</div><div class="ix-big">${arma? esc(arma.k) : '–'}</div><div class="ix-bar"><i style="--w:${arma? pct(s.mc[arma.k]||0) : 0}%"></i></div><div class="ix-s">${arma? `Golpe de confianza en el <b data-ixc="${pct(s.mc[arma.k]||0)}">${pct(s.mc[arma.k]||0)}</b>% de tus partidos` : 'Marca tus golpes de confianza en la próxima encuesta.'}</div></div>
-        <div class="ix-card weak"><div class="ix-k">🛠️ A reforzar</div><div class="ix-big">${weak? esc(weak.k) : '–'}</div><div class="ix-bar"><i style="--w:${weak? pct(s.lc[weak.k]||0) : 0}%"></i></div><div class="ix-s">${weak? `Te cuesta en el <b data-ixc="${pct(s.lc[weak.k]||0)}">${pct(s.lc[weak.k]||0)}</b>% de tus partidos` : 'Sin un golpe flojo claro. Muy bien.'}</div></div>
-        <div class="ix-card plan"><div class="ix-k">📋 Tu plan para esta semana</div><ul>${tips.map((t,i)=>`<li style="--d:${(0.5+0.15*i).toFixed(2)}s">${t}</li>`).join('')||'<li>Sigue respondiendo las encuestas: con dos o tres partidos aparecen las pistas.</li>'}</ul></div>
+        <div class="ix-card weak"><div class="ix-k">A reforzar</div><div class="ix-big">${weak? esc(weak.k) : '–'}</div><div class="ix-bar"><i style="--w:${weak? pct(s.lc[weak.k]||0) : 0}%"></i></div><div class="ix-s">${weak? `Te cuesta en el <b data-ixc="${pct(s.lc[weak.k]||0)}">${pct(s.lc[weak.k]||0)}</b>% de tus partidos` : 'Sin un golpe flojo claro. Muy bien.'}</div></div>
+        <div class="ix-card plan"><div class="ix-k">Tu plan para esta semana</div><ul>${tips.map((t,i)=>`<li style="--d:${(0.5+0.15*i).toFixed(2)}s">${t}</li>`).join('')||'<li>Sigue respondiendo las encuestas: con dos o tres partidos aparecen las pistas.</li>'}</ul></div>
       </div></div>
     <div class="ix-duo">
       ${ixSec(2,'🧬 Tu ADN de golpes',`${ixRadar([{v:s.sc,cls:'ix-pa'},...(s.n>3? [{v:s.sc3,cls:'ix-pb'}] : [])])}<div class="ix-legend"><span><i class="lg-a"></i>Temporada</span>${s.n>3?'<span><i class="lg-b"></i>Últimos 3 partidos</span>':''}<span class="ix-mini">Hacia fuera = más confianza</span></div>`)}
-      ${ixSec(3,'📈 Partido a partido',ixTimeline(E))}
+      ${ixSec(3,'Partido a partido',ixTimeline(E))}
     </div>
     <div class="ix-trio">
       <div class="ix-card"><div class="ix-k">Cómo te ves</div>${gauge(s.rend,rendL(s.rend),'🪞')}</div>
@@ -356,7 +356,7 @@ function vIxPlayer(pid){
     </div>
     <div class="ix-duo">
       ${ixSec(4,"🎾 Golpes · <span class='bad-t'>te cuesta</span> vs <span class='good-t'>confías</span>",`<div class="ix-bars">${bars}</div>`)}
-      ${ixSec(5,'🧭 Dónde y contra quién rindes',`<div class="ix-cond">${best?`<div class="good"><b>Rindes mejor</b><span>${esc(best.v)}</span><em>${ixRec(best.w,best.l)}</em></div>`:''}${worst?`<div class="bad"><b>Sufres con</b><span>${esc(worst.v)}</span><em>${ixRec(worst.w,worst.l)}</em></div>`:''}${fav?`<div class="good"><b>Tu terreno</b><span>${esc(fav.v)}</span><em>${ixRec(fav.w,fav.l)}</em></div>`:''}${kryp?`<div class="bad"><b>Tu kryptonita</b><span>${esc(kryp.v)}</span><em>${ixRec(kryp.w,kryp.l)}</em></div>`:''}${!best&&!worst&&!fav&&!kryp?'<p class="ix-mini">Aparece cuando marques pista, tiempo y estilo del rival.</p>':''}</div>
+      ${ixSec(5,'Dónde y contra quién rindes',`<div class="ix-cond">${best?`<div class="good"><b>Rindes mejor</b><span>${esc(best.v)}</span><em>${ixRec(best.w,best.l)}</em></div>`:''}${worst?`<div class="bad"><b>Sufres con</b><span>${esc(worst.v)}</span><em>${ixRec(worst.w,worst.l)}</em></div>`:''}${fav?`<div class="good"><b>Tu terreno</b><span>${esc(fav.v)}</span><em>${ixRec(fav.w,fav.l)}</em></div>`:''}${kryp?`<div class="bad"><b>Tu kryptonita</b><span>${esc(kryp.v)}</span><em>${ixRec(kryp.w,kryp.l)}</em></div>`:''}${!best&&!worst&&!fav&&!kryp?'<p class="ix-mini">Aparece cuando marques pista, tiempo y estilo del rival.</p>':''}</div>
         <h3 class="ix-h" style="margin-top:18px">🔑 Qué decide tus partidos</h3>${ixDonut(s.fac)}`)}
     </div>
     <p class="ix-foot">Basado en ${s.n} ${s.n===1?'ficha':'fichas'} de partido que ${own?'has respondido':`ha respondido ${esc(first)}`} después de cada jornada. ${own?'Solo lo ves tú y los capitanes.':'Solo lo ven el jugador y los capitanes.'} La forma combina los últimos cinco resultados, cómo te has visto y cómo has llegado físicamente; es orientativa.</p>
@@ -370,9 +370,9 @@ function vIxClub(j){
   const all=list.map(x=>x.a), C=ixClubAgg(club)||{n:0,w:0,l:0,est:{},rd:{},rw:{},facW:{},facL:{}};
   const zurdos=all.filter(a=>ixHand(a)==='zurdo').length, w=all.reduce((t,a)=>t+a.l,0), l=all.reduce((t,a)=>t+a.w,0);
   const hero=ixHero({stamp:'DOSIER · CONFIDENCIAL', kick:'Informe del rival', name:clubName(club), crest:`<span class="ix-crest">${esc(team(club).abbr||'?')}</span>`, sub:esc(when),
-    chips:`<span>📋 ${list.length} ${list.length===1?'jugador analizado':'jugadores analizados'} · ${C.n} ${C.n===1?'ficha':'fichas'}</span>${hist?`<span>🤝 Esta temporada ${ixRec(hist.w,hist.l)}</span>`:''}${list.length?`<span>🎾 Nuestros individuales contra ellos ${ixRec(w,l)}</span>`:''}`});
+    chips:`<span>${list.length} ${list.length===1?'jugador analizado':'jugadores analizados'} · ${C.n} ${C.n===1?'ficha':'fichas'}</span>${hist?`<span>Esta temporada ${ixRec(hist.w,hist.l)}</span>`:''}${list.length?`<span>Nuestros individuales contra ellos ${ixRec(w,l)}</span>`:''}`});
   const back=ixBack('#jornada-'+j,'Jornada '+j);
-  if(!list.length && !C.n) return `<div class="ix-rep">${back}${hero}<div class="ix-body"><div class="ix-locked"><div class="ix-lock">🔎</div><b>Todavía no hay informes de jugadores de ${esc(clubName(club))}</b>
+  if(!list.length && !C.n) return `<div class="ix-rep">${back}${hero}<div class="ix-body"><div class="ix-locked"><b>Todavía no hay informes de jugadores de ${esc(clubName(club))}</b>
     <p>El informe del rival se construye con las fichas de partido del equipo: quién era el rival, si es zurdo, cómo juega, con qué golpes hace daño y dónde se le encuentra el punto débil. ${isPlayed(f)? 'Si respondéis la encuesta de esta jornada, estará listo para la vuelta.' : 'En cuanto alguien del equipo juegue contra ellos y responda la encuesta, aparecerá aquí.'}</p></div></div></div>`;
   const net=(A,B)=>{ const k=IX.shots.filter(x=>(A[x]||0)>(B[x]||0)).sort((p,q)=>((A[q]||0)-(B[q]||0))-((A[p]||0)-(B[p]||0)))[0]; return k? [k,A[k]] : null; };
   const tE=ixTop(C.est), tD=net(C.rd,C.rw), tW=net(C.rw,C.rd), fL=ixTop(C.facL), fW=ixTop(C.facW);
@@ -388,7 +388,7 @@ function vIxClub(j){
       return best? `<div class="ix-mrow"><span>${esc(ixName(x.a))}</span><b>${esc(best.m.p.name.split(' ')[0])}</b><em>${best.prev&&best.prev.w? 'ya le ganó · ' : ''}${esc(best.d.txt.toLowerCase())}</em></div>` : ''; }).join('');
     if(rows) match=ixSec(3,'🧩 Quién encaja contra cada uno <span class="ix-cap">solo capitanes</span>',`<div class="ix-match">${rows}</div><p class="ix-note">Orientativo: cruza la confianza de cada jugador del equipo en sus golpes con el arma y el punto débil de cada rival, y suma si ya le ganó. La convocatoria la decides tú.</p>`); }
   return `<div class="ix-rep">${back}${hero}<div class="ix-body">
-    ${keys? ixSec(1,'🧠 Claves contra '+esc(team(club).short||clubName(club)),`<ul class="ix-keys">${keys}</ul>`) : ''}
+    ${keys? ixSec(1,'Claves contra '+esc(team(club).short||clubName(club)),`<ul class="ix-keys">${keys}</ul>`) : ''}
     ${list.length? ixSec(2,'👥 Jugadores analizados',`<div class="ix-rgrid">${cards}</div>`,'flat') : `<p class="ix-note">Las claves salen de ${C.n} ${C.n===1?'ficha':'fichas'} del equipo (individuales y dobles). La ficha de cada jugador rival aparece cuando se pone su nombre en un individual.</p>`}
     ${match}
     <p class="ix-foot">Construido con las fichas de partido de los jugadores del ${esc(US)} que se han enfrentado a ellos. Solo cifras agregadas: nunca se muestran respuestas individuales. Los rivales se identifican por el nombre que pone cada jugador; si un nombre aparece repetido con otra grafía, se cuenta aparte.</p>
@@ -411,22 +411,22 @@ function vIxScout(j, idx){
   const pct=v=>Math.round(v/n*100);
   const hero=ixHero({stamp:'EXPEDIENTE · CONFIDENCIAL', kick:`Informe de scouting · ${clubName(club)}`, name:nm, crest:`<span class="ix-crest">${esc(team(club).abbr||'?')}</span>`,
     sub:`${n} ${n===1?'informe':'informes'} del equipo · jornadas ${a.js.slice().sort((p,q)=>p-q).join(', ')}`,
-    chips:`<span>🏆 Contra nosotros ${ixRec(a.w,a.l)}</span>${(a.gF||a.gA)? `<span>🎾 Juegos ${a.gA||0}-${a.gF||0}</span>` : ''}<span>✋ ${hand==='zurdo'?'Zurdo':'Diestro'}</span>${tE?`<span>🎾 ${esc(tE[0])}</span>`:''}${ixCab(a)?`<span>🧠 ${esc(ixCabLbl(ixCab(a)))} · ${ixCab(a).toFixed(1)}/5</span>`:''}${n<2?'<span class="warn">Muestra pequeña</span>':''}`,
+    chips:`<span>Contra nosotros ${ixRec(a.w,a.l)}</span>${(a.gF||a.gA)? `<span>Juegos ${a.gA||0}-${a.gF||0}</span>` : ''}<span>${hand==='zurdo'?'Zurdo':'Diestro'}</span>${tE?`<span>${esc(tE[0])}</span>`:''}${ixCab(a)?`<span>${esc(ixCabLbl(ixCab(a)))} · ${ixCab(a).toFixed(1)}/5</span>`:''}${n<2?'<span class="warn">Muestra pequeña</span>':''}`,
     ring:ixRing(x.t,ixThreatLbl(x.t),ixThreatCol(x.t),'AMENAZA')});
   return `<div class="ix-rep">${ixBack('#rival-'+j,'Informe de '+clubName(club))}${hero}<div class="ix-body">
     <div class="ix-duo">
       ${ixSec(1,'🗺️ Su mapa de golpes',`<div class="ix-tilt">${ixCourt(data,'rival',hand,'R')}</div><div class="ix-legend"><span><i class="lg-good"></i>Atacable</span><span><i class="lg-mid"></i>Depende</span><span><i class="lg-bad"></i>Su arma</span><span class="ix-mini">+ punto débil · − le hizo daño al equipo</span></div>`,'dark')}
       <div class="ix-col">
         <div class="ix-card weak"><div class="ix-k">⚔️ Su arma</div><div class="ix-big">${arma? esc(arma[0]) : '–'}</div><div class="ix-bar"><i style="--w:${arma? pct(arma[1]) : 0}%"></i></div><div class="ix-s">${arma? `Nos hizo daño en el <b data-ixc="${pct(arma[1])}">${pct(arma[1])}</b>% de los partidos` : 'Sin datos aún.'}</div></div>
-        <div class="ix-card weapon"><div class="ix-k">🎯 Punto débil</div><div class="ix-big">${weak? esc(weak[0]) : '–'}</div><div class="ix-bar"><i style="--w:${weak? pct(weak[1]) : 0}%"></i></div><div class="ix-s">${weak? `Se lo encontramos en el <b data-ixc="${pct(weak[1])}">${pct(weak[1])}</b>% de los partidos` : 'Sin datos aún.'}</div></div>
-        <div class="ix-card plan"><div class="ix-k">🧠 Plan de partido</div><ul>${plan.map((t,i)=>`<li style="--d:${(0.5+0.15*i).toFixed(2)}s">${esc(t)}</li>`).join('')||'<li>Sin pistas claras todavía.</li>'}</ul></div>
+        <div class="ix-card weapon"><div class="ix-k">Punto débil</div><div class="ix-big">${weak? esc(weak[0]) : '–'}</div><div class="ix-bar"><i style="--w:${weak? pct(weak[1]) : 0}%"></i></div><div class="ix-s">${weak? `Se lo encontramos en el <b data-ixc="${pct(weak[1])}">${pct(weak[1])}</b>% de los partidos` : 'Sin datos aún.'}</div></div>
+        <div class="ix-card plan"><div class="ix-k">Plan de partido</div><ul>${plan.map((t,i)=>`<li style="--d:${(0.5+0.15*i).toFixed(2)}s">${esc(t)}</li>`).join('')||'<li>Sin pistas claras todavía.</li>'}</ul></div>
       </div></div>
-    ${playKeys.length? ixSec(2,'📋 Pizarra táctica',`<div class="ix-plays">${playKeys.map((k,i)=>ixPlay(k,hand,i)).join('')}</div><p class="ix-note">La bola amarilla marca el golpe; la línea discontinua, el movimiento.</p>`,'dark') : ''}
+    ${playKeys.length? ixSec(2,'Pizarra táctica',`<div class="ix-plays">${playKeys.map((k,i)=>ixPlay(k,hand,i)).join('')}</div><p class="ix-note">La bola amarilla marca el golpe; la línea discontinua, el movimiento.</p>`,'dark') : ''}
     <div class="ix-duo">
       ${duels.length? ixSec(3,'🥊 Tus duelos contra él',`<div class="ix-duels">${duels.map(d=>{ const w=Math.min(50,Math.abs(d.e)*25), good=d.e>0.2, bad=d.e<-0.2;
           return `<div class="ix-duel"><div class="ix-dt">${esc(d.txt)}</div><div class="ix-dbar"><i class="${d.e>=0?'r':'l'}" style="--w:${w.toFixed(0)}%"></i><span class="ix-center"></span></div><div class="ix-dv ${good?'good':bad?'bad':''}">${good?'Ventaja tuya':bad?'Ventaja suya':'Igualado'}</div></div>`; }).join('')}</div><p class="ix-note">Cruza tu confianza en cada golpe (tus fichas) con lo que el equipo dice de él.</p>`)
         : ixSec(3,'🥊 Tus duelos contra él','<p class="ix-mini">Aparecen cuando tengas tus propias fichas de partido: cruzan tus golpes de confianza con su arma y su punto débil.</p>')}
-      ${ixSec(4,'🤝 Quién del equipo ha jugado contra él',`${faced}${(fL||fW)? `<h3 class="ix-h" style="margin-top:16px">🔑 Qué decidió los partidos</h3><div class="ix-tags">${Object.entries(a.facL||{}).sort((p,q)=>q[1]-p[1]).map(([v,c])=>`<span class="bad">${esc(v)} <b>${c}</b></span>`).join('')}${Object.entries(a.facW||{}).sort((p,q)=>q[1]-p[1]).map(([v,c])=>`<span class="good">${esc(v)} <b>${c}</b></span>`).join('')}</div><p class="ix-note">En rojo, cuando perdimos; en verde, cuando ganamos.</p>` : ''}${tE? `<h3 class="ix-h" style="margin-top:16px">🎾 Cómo juega</h3><div class="ix-tags">${Object.entries(a.est).sort((p,q)=>q[1]-p[1]).map(([v,c])=>`<span>${esc(v)} <b>${c}</b></span>`).join('')}</div>` : ''}`)}
+      ${ixSec(4,'Quién del equipo ha jugado contra él',`${faced}${(fL||fW)? `<h3 class="ix-h" style="margin-top:16px">🔑 Qué decidió los partidos</h3><div class="ix-tags">${Object.entries(a.facL||{}).sort((p,q)=>q[1]-p[1]).map(([v,c])=>`<span class="bad">${esc(v)} <b>${c}</b></span>`).join('')}${Object.entries(a.facW||{}).sort((p,q)=>q[1]-p[1]).map(([v,c])=>`<span class="good">${esc(v)} <b>${c}</b></span>`).join('')}</div><p class="ix-note">En rojo, cuando perdimos; en verde, cuando ganamos.</p>` : ''}${tE? `<h3 class="ix-h" style="margin-top:16px">Cómo juega</h3><div class="ix-tags">${Object.entries(a.est).sort((p,q)=>q[1]-p[1]).map(([v,c])=>`<span>${esc(v)} <b>${c}</b></span>`).join('')}</div>` : ''}`)}
     </div>
     <p class="ix-foot">Basado en ${n} ${n===1?'ficha':'fichas'} de partido de jugadores del ${esc(US)}. Solo cifras agregadas. El nivel de amenaza combina sus resultados contra el equipo y el balance entre su arma y su punto débil; es orientativo.</p>
   </div></div>`;
@@ -434,127 +434,127 @@ function vIxScout(j, idx){
 
 /* ---------- Accesos desde el resto de la app ---------- */
 function ixJornadaCta(j){ const f=poloFix(j); if(!f||!me&&!canPrivate) return ''; const club=persp(f).rival, n=ixClubRivals(club).length;
-  return `<a class="ix-cta" href="#rival-${j}"><span class="ix-cta-i">🔎</span><span><b>Informe del rival</b><small>${n? `${n} ${n===1?'jugador':'jugadores'} de ${esc(team(club).short||clubName(club))} analizados: arma, punto débil y plan de partido.` : `Se construye con vuestras fichas de partido contra ${esc(team(club).short||clubName(club))}.`}</small></span><span class="ix-cta-go">→</span></a>`; }
+  return `<a class="ix-cta" href="#rival-${j}"><span><b>Informe del rival</b><small>${n? `${n} ${n===1?'jugador':'jugadores'} de ${esc(team(club).short||clubName(club))} analizados: arma, punto débil y plan de partido.` : `Se construye con vuestras fichas de partido contra ${esc(team(club).short||clubName(club))}.`}</small></span><span class="ix-cta-go">→</span></a>`; }
 function ixPlayerCta(pid){ if(pid!==me && !canPrivate) return ''; const own=pid===me, n=ixEntries(pid, own? myBallot : ballots?.[pid]).length;
-  return `<section class="sec"><a class="ix-cta" href="#informe-${esc(pid)}"><span class="ix-cta-i">📊</span><span><b>${own?'Tu informe de jugador':'Informe de jugador'}</b><small>${n? `${n} ${n===1?'partido analizado':'partidos analizados'}: mapa de golpes, forma, evolución y plan de la semana.` : 'Se desbloquea con la primera ficha de partido de la encuesta.'}${own?'':' Solo capitanes.'}</small></span><span class="ix-cta-go">→</span></a></section>`; }
+  return `<section class="sec"><a class="ix-cta" href="#informe-${esc(pid)}"><span><b>${own?'Tu informe de jugador':'Informe de jugador'}</b><small>${n? `${n} ${n===1?'partido analizado':'partidos analizados'}: mapa de golpes, forma, evolución y plan de la semana.` : 'Se desbloquea con la primera ficha de partido de la encuesta.'}${own?'':' Solo capitanes.'}</small></span><span class="ix-cta-go">→</span></a></section>`; }
 
 /* =====================================================================
    5 · ESTILOS (se inyectan una vez)
    ===================================================================== */
 function ixCss(){ if(document.getElementById('ix-css')) return; const st=document.createElement('style'); st.id='ix-css'; st.textContent=`
-.ix-rep{--ix-bg:#071510;--ix-bg2:#0C2219;--ix-card:#10291F;--ix-line:rgba(226,235,229,.12);--ix-ink:#EAF1EC;--ix-mut:#9DB3A8;--ix-good:#5DBB83;--ix-mid:#E2C47C;--ix-bad:#E5765C;--ix-acc:var(--brass,#D2AE5E);
-  background:radial-gradient(120% 60% at 80% 0%,#163C2D 0%,var(--ix-bg) 55%);color:var(--ix-ink);min-height:100vh;padding-bottom:40px;overflow:hidden}
+.ix-rep{--ix-bg:#14224A;--ix-bg2:#14224A;--ix-card:#1F3162;--ix-line:rgba(255,255,255,.18);--ix-ink:#fff;--ix-mut:#C0C8DD;--ix-good:#7ADBA6;--ix-mid:#E2F24A;--ix-bad:#FF9DB8;--ix-acc:#E2F24A;
+  background:var(--ix-bg);color:var(--ix-ink);min-height:100vh;padding-bottom:40px;overflow:hidden}
 .ix-back{display:inline-block;margin:14px 20px 0;color:var(--ix-mut);text-decoration:none;font-size:.9rem;font-weight:600}
 .ix-hero{position:relative;max-width:1080px;margin:0 auto;padding:22px 20px 26px;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
-.ix-glow{position:absolute;inset:-40px -10% auto;height:260px;background:radial-gradient(40% 70% at 20% 40%,rgba(210,174,94,.22),transparent 70%);filter:blur(10px);pointer-events:none}
-.ix-gridbg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(#000,transparent);pointer-events:none}
-.ix-photo{position:relative;width:118px;height:118px;border-radius:24px;overflow:hidden;background:linear-gradient(145deg,#1E4A38,#0E2A1F);display:grid;place-items:center;box-shadow:0 0 0 2px rgba(210,174,94,.5),0 20px 40px -18px #000}
+.ix-glow{display:none;position:absolute;inset:-40px -10% auto;height:260px;background:radial-gradient(40% 70% at 20% 40%,rgba(184,69,42,.22),transparent 70%);filter:blur(10px);pointer-events:none}
+.ix-gridbg{display:none;position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(#000,transparent);pointer-events:none}
+.ix-photo{position:relative;width:118px;height:118px;border-radius:6px;overflow:hidden;background:linear-gradient(145deg,#202C4E,#0F172C);display:grid;place-items:center;box-shadow:0 0 0 2px rgba(184,69,42,.5)}
 .ix-photo img{width:100%;height:100%;object-fit:cover}.ix-photo>span{font:800 2.4rem/1 inherit;color:var(--ix-acc)}
-.ix-crest{font:800 2rem/1 inherit;letter-spacing:.04em;color:var(--ix-acc)}
-.ix-scan{position:absolute;left:20px;top:22px;width:118px;height:118px;border-radius:24px;background:linear-gradient(180deg,transparent 0%,rgba(93,187,131,.35) 50%,transparent 52%);background-size:100% 220%;animation:ixscan 2.6s ease-in-out 2;pointer-events:none;opacity:.8}
+.ix-crest{font:800 2rem/1 inherit;color:var(--ix-acc)}
+.ix-scan{display:none;position:absolute;left:20px;top:22px;width:118px;height:118px;border-radius:6px;background:linear-gradient(180deg,transparent 0%,rgba(93,187,131,.35) 50%,transparent 52%);background-size:100% 220%;animation:ixscan 2.6s ease-in-out 2;pointer-events:none;opacity:.8}
 @keyframes ixscan{from{background-position:0 120%}to{background-position:0 -120%}}
 .ix-ht{position:relative;min-width:0}
-.ix-stamp{display:inline-block;font-size:.66rem;font-weight:800;letter-spacing:.18em;color:var(--ix-bad);border:1.5px solid currentColor;border-radius:6px;padding:3px 8px;transform:rotate(-2deg);margin-bottom:8px}
-.ix-kick{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ix-acc)}
-.ix-name{margin:4px 0 2px;font-size:clamp(1.9rem,6vw,3.1rem);line-height:1;font-weight:900;font-style:italic;letter-spacing:-.02em;text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.ix-stamp{display:inline-block;font-size:.66rem;font-weight:800;color:var(--ix-bad);border:1.5px solid currentColor;border-radius:4px;padding:3px 8px;transform:rotate(-2deg);margin-bottom:8px}
+.ix-kick{font-size:.72rem;font-weight:700;color:var(--ix-acc)}
+.ix-name{margin:4px 0 2px;font-size:clamp(1.9rem,6vw,3.1rem);line-height:1;font-weight:900;letter-spacing:-.02em;}
 .ix-sub{color:var(--ix-mut);font-size:.9rem}
-.ix-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ix-chips span{font-size:.78rem;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--ix-line)}.ix-chips .warn{color:var(--ix-mid);border-color:rgba(226,196,124,.4)}
+.ix-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ix-chips span{font-size:.78rem;font-weight:600;padding:4px 10px;border-radius:4px;background:rgba(255,255,255,.07);border:1px solid var(--ix-line)}.ix-chips .warn{color:var(--ix-mid);border-color:rgba(226,242,74,.4)}
 .ix-ringbox{position:relative;width:132px;height:132px}.ix-ringbox svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ix-ringbox .bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:8}.ix-ringbox .v{fill:none;stroke-width:8;stroke-linecap:round;stroke-dasharray:263.9;stroke-dashoffset:var(--off);animation:ixring 1.3s var(--ease,ease) both}
 @keyframes ixring{from{stroke-dashoffset:263.9}}
-.ix-rv{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ix-rv b{font-size:2.3rem;line-height:1;font-weight:900}.ix-rv span{font-size:.55rem;font-weight:800;letter-spacing:.14em;color:var(--ix-mut)}.ix-rv em{font-style:normal;font-size:.58rem;font-weight:900;letter-spacing:.04em;line-height:1.15;margin:3px auto 0;max-width:84px}
+.ix-rv{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ix-rv b{font-size:2.3rem;line-height:1;font-weight:900}.ix-rv span{font-size:.55rem;font-weight:800;color:var(--ix-mut)}.ix-rv em{font-style:normal;font-size:.58rem;font-weight:900;line-height:1.15;margin:3px auto 0;max-width:84px}
 .ix-body{max-width:1080px;margin:0 auto;padding:0 20px}
 .ix-duo{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}@media(min-width:860px){.ix-duo{grid-template-columns:1fr 1fr}}
 .ix-col{display:flex;flex-direction:column;gap:12px}
 .ix-trio{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}@media(min-width:700px){.ix-trio{grid-template-columns:repeat(3,1fr)}}
-.ix-sec,.ix-card{background:var(--ix-card);border:1px solid var(--ix-line);border-radius:18px;padding:16px;animation:ixup .6s var(--ease,ease) both;animation-delay:var(--d,0s)}
-.ix-sec.dark{background:linear-gradient(160deg,#0E271D,#0A1C15)}.ix-sec.flat{background:transparent;border:0;padding:0}
+.ix-sec,.ix-card{background:var(--ix-card);border:1px solid var(--ix-line);border-radius:6px;padding:16px;animation:ixup .6s var(--ease,ease) both;animation-delay:var(--d,0s)}
+.ix-sec.dark{background:linear-gradient(160deg,#0F1629,#0B101D)}.ix-sec.flat{background:transparent;border:0;padding:0}
 @keyframes ixup{from{opacity:0;transform:translateY(16px)}}
 .ix-rep.still .ix-sec,.ix-rep.still .ix-card,.ix-rep.still .ix-rcard,.ix-rep.still .ix-heat,.ix-rep.still .ix-spot,.ix-rep.still li,.ix-rep.still .ix-ringbox .v,.ix-rep.still .ix-bar i,.ix-rep.still .ix-bl i,.ix-rep.still .ix-br i,.ix-rep.still .ix-tp{animation:none}
-.ix-h{margin:0 0 12px;font-size:.95rem;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em}
-.ix-cap{font-size:.62rem;font-style:normal;letter-spacing:.1em;color:var(--ix-acc);border:1px solid currentColor;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.ix-h{margin:0 0 12px;font-size:.95rem;font-weight:900;}
+.ix-cap{font-size:.62rem;font-style:normal;color:var(--ix-acc);border:1px solid currentColor;border-radius:4px;padding:2px 7px;margin-left:6px;vertical-align:middle}
 .ix-tilt{perspective:900px;display:flex;justify-content:center}.ix-court{width:100%;max-width:340px;transform:rotateX(14deg);transform-origin:50% 100%;filter:drop-shadow(0 24px 30px rgba(0,0,0,.5))}
-.ix-lines rect,.ix-lines line{fill:none;stroke:rgba(255,255,255,.88);stroke-width:2}.ix-net{stroke:#F5EBDD;stroke-width:3;stroke-dasharray:3 2}
+.ix-lines rect,.ix-lines line{fill:none;stroke:rgba(255,255,255,.88);stroke-width:2}.ix-net{stroke:#E2E6F0;stroke-width:3;stroke-dasharray:3 2}
 .ix-side{fill:rgba(255,255,255,.35);font-size:9px;font-weight:800;letter-spacing:.3em;text-anchor:middle}.ix-side.big{font-size:15px}
 .ix-heat{transform-box:fill-box;transform-origin:center;animation:ixheat 3.2s ease-in-out infinite,ixpop .7s var(--ease,ease) both;animation-delay:var(--d),var(--d);mix-blend-mode:screen}
 @keyframes ixheat{50%{transform:scale(1.08);opacity:.85}}@keyframes ixpop{from{transform:scale(.2);opacity:0}}
 .ix-spot{animation:ixpop .5s var(--ease,ease) both;animation-delay:var(--d);transform-box:fill-box;transform-origin:center}.ix-spot.off{opacity:.45}
-.ix-core{fill:#7F8C86;stroke:#fff;stroke-width:2}.ix-core.t-good{fill:var(--ix-good)}.ix-core.t-mid{fill:var(--ix-mid)}.ix-core.t-bad{fill:var(--ix-bad)}
+.ix-core{fill:#7F838C;stroke:#fff;stroke-width:2}.ix-core.t-good{fill:var(--ix-good)}.ix-core.t-mid{fill:var(--ix-mid)}.ix-core.t-bad{fill:var(--ix-bad)}
 .ix-lbl{fill:#fff;font-size:10px;font-weight:800;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:3px}
 .ix-cnt{fill:rgba(255,255,255,.85);font-size:8.5px;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.4);stroke-width:2.5px}
-.ix-traj{fill:none;stroke:#F4E04D;stroke-width:2;stroke-dasharray:5 5;opacity:.85}.ix-ring{fill:none;stroke:#F4E04D;stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:ixping 1.8s ease-out infinite}.ix-ring.r2{animation-delay:.9s}
+.ix-traj{fill:none;stroke:#E2F24A;stroke-width:2;stroke-dasharray:5 5;opacity:.85}.ix-ring{fill:none;stroke:#E2F24A;stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:ixping 1.8s ease-out infinite}.ix-ring.r2{animation-delay:.9s}
 @keyframes ixping{from{transform:scale(.6);opacity:1}to{transform:scale(1.8);opacity:0}}
-.ix-ball{fill:#E6F24A;stroke:#9DA52B;stroke-width:1}.ix-aimtxt{fill:#F4E04D;font-size:11px;font-weight:900;letter-spacing:.06em;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.5);stroke-width:3px}
+.ix-ball{fill:#E6F24A;stroke:#9DA52B;stroke-width:1}.ix-aimtxt{fill:#E2F24A;font-size:11px;font-weight:900;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.5);stroke-width:3px}
 .ix-legend{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;margin-top:10px;font-size:.76rem;color:var(--ix-mut)}.ix-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .lg-good{background:var(--ix-good)}.lg-mid{background:var(--ix-mid)}.lg-bad{background:var(--ix-bad)}.lg-a{background:var(--ix-acc)}.lg-b{background:#6FA8DC}.lg-r{background:var(--ix-acc)}.lg-f{background:#6FA8DC}.lg-w{background:var(--ix-good)}.lg-l{background:var(--ix-bad)}
 .ix-mini{font-size:.78rem;color:var(--ix-mut);margin:4px 0 0}.ix-note{font-size:.76rem;color:var(--ix-mut);margin:10px 0 0}
-.ix-k{font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ix-mut)}
-.ix-big{font-size:2.1rem;font-weight:900;font-style:italic;text-transform:uppercase;line-height:1.05;margin:4px 0 8px;letter-spacing:-.01em}
-.ix-card.weapon .ix-big{color:var(--ix-good);text-shadow:0 0 24px rgba(93,187,131,.35)}.ix-card.weak .ix-big{color:var(--ix-bad);text-shadow:0 0 24px rgba(229,118,92,.35)}
+.ix-k{font-size:.7rem;font-weight:800;color:var(--ix-mut)}
+.ix-big{font-size:2.1rem;font-weight:900;line-height:1.05;margin:4px 0 8px;letter-spacing:-.01em}
+.ix-card.weapon .ix-big{color:var(--ix-good);}.ix-card.weak .ix-big{color:var(--ix-bad);}
 .ix-card.weapon{box-shadow:inset 0 0 0 1px rgba(93,187,131,.35)}.ix-card.weak{box-shadow:inset 0 0 0 1px rgba(229,118,92,.35)}
-.ix-card.plan{background:linear-gradient(150deg,#173A2C,#10291F)}.ix-card.plan ul{margin:8px 0 0;padding-left:18px}.ix-card.plan li{margin:6px 0;font-size:.9rem;line-height:1.4;animation:ixup .5s var(--ease,ease) both;animation-delay:var(--d)}
-.ix-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.ix-bar i{display:block;height:100%;width:var(--w);background:currentColor;border-radius:inherit;animation:ixgrow 1.1s var(--ease,ease) both .3s}
+.ix-card.plan{background:linear-gradient(150deg,#18223D,#11182B)}.ix-card.plan ul{margin:8px 0 0;padding-left:18px}.ix-card.plan li{margin:6px 0;font-size:.9rem;line-height:1.4;animation:ixup .5s var(--ease,ease) both;animation-delay:var(--d)}
+.ix-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.ix-bar i{display:block;height:100%;width:var(--w);background:currentColor;border-radius:inherit;animation:ixgrow 1.1s var(--ease,ease) both .3s}
 .ix-card.weapon .ix-bar{color:var(--ix-good)}.ix-card.weak .ix-bar{color:var(--ix-bad)}@keyframes ixgrow{from{width:0}}
 .ix-s{font-size:.82rem;color:var(--ix-mut);margin-top:6px}.ix-s b{color:var(--ix-ink)}
 .ix-radar{width:100%;max-width:360px;display:block;margin:0 auto}.ix-rg{fill:none;stroke:rgba(255,255,255,.1)}.ix-mid{fill:none;stroke:rgba(255,255,255,.25);stroke-dasharray:3 3}
 .ix-rl{fill:var(--ix-mut);font-size:10.5px;font-weight:700;text-anchor:middle}
-.ix-pa{fill:rgba(210,174,94,.28);stroke:var(--ix-acc);stroke-width:2.5;animation:ixpop .9s var(--ease,ease) both;transform-origin:150px 140px}
+.ix-pa{fill:rgba(184,69,42,.28);stroke:var(--ix-acc);stroke-width:2.5;animation:ixpop .9s var(--ease,ease) both;transform-origin:150px 140px}
 .ix-pb{fill:rgba(111,168,220,.12);stroke:#6FA8DC;stroke-width:2;stroke-dasharray:5 4;animation:ixpop .9s var(--ease,ease) both .3s;transform-origin:150px 140px}
-.ix-tl{width:100%;display:block}.ix-one{display:flex;gap:14px;align-items:center;padding:6px 0 10px}.ix-one b{display:block}.ix-one small{color:var(--ix-mut);font-size:.85rem;line-height:1.4}.ix-oneres{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#071510}.ix-oneres.w{background:var(--ix-good)}.ix-oneres.l{background:var(--ix-bad)}.ix-tg{stroke:rgba(255,255,255,.08)}.ix-tt{fill:var(--ix-mut);font-size:12px}
+.ix-tl{width:100%;display:block}.ix-one{display:flex;gap:14px;align-items:center;padding:6px 0 10px}.ix-one b{display:block}.ix-one small{color:var(--ix-mut);font-size:.85rem;line-height:1.4}.ix-oneres{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#090E1B}.ix-oneres.w{background:var(--ix-good)}.ix-oneres.l{background:var(--ix-bad)}.ix-tg{stroke:rgba(255,255,255,.08)}.ix-tt{fill:var(--ix-mut);font-size:12px}
 .ix-tr{fill:none;stroke:var(--ix-acc);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1200;animation:ixdraw 1.6s ease both .2s}.ix-tf{fill:none;stroke:#6FA8DC;stroke-width:2;stroke-dasharray:6 5;opacity:.9}
 @keyframes ixdraw{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}
-.ix-tp{animation:ixpop .5s var(--ease,ease) both;animation-delay:var(--d)}.ix-tp .w{fill:var(--ix-good)}.ix-tp .l{fill:var(--ix-bad)}.ix-tw{fill:#071510;font-size:12px;font-weight:900;text-anchor:middle}
-.ix-trd{fill:var(--ix-acc);stroke:#071510;stroke-width:1.5}.ix-tj{fill:var(--ix-mut);font-size:12px;font-weight:700;text-anchor:middle}
-.ix-gauge{display:flex;gap:12px;align-items:center;margin-top:8px}.ix-gk{font-size:1.6rem}.ix-gb{flex:1}.ix-gtrack{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--ix-bad),var(--ix-mid),var(--ix-good));position:relative;opacity:.9}
-.ix-gtrack i{position:absolute;top:-4px;left:var(--w);width:6px;height:16px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #071510;transform:translateX(-50%)}.ix-gv{margin-top:6px;font-size:.85rem;color:var(--ix-mut)}.ix-gv b{font-size:1.4rem;color:var(--ix-ink)}
+.ix-tp{animation:ixpop .5s var(--ease,ease) both;animation-delay:var(--d)}.ix-tp .w{fill:var(--ix-good)}.ix-tp .l{fill:var(--ix-bad)}.ix-tw{fill:#090E1B;font-size:12px;font-weight:900;text-anchor:middle}
+.ix-trd{fill:var(--ix-acc);stroke:#090E1B;stroke-width:1.5}.ix-tj{fill:var(--ix-mut);font-size:12px;font-weight:700;text-anchor:middle}
+.ix-gauge{display:flex;gap:12px;align-items:center;margin-top:8px}.ix-gk{font-size:1.6rem}.ix-gb{flex:1}.ix-gtrack{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--ix-bad),var(--ix-mid),var(--ix-good));position:relative;opacity:.9}
+.ix-gtrack i{position:absolute;top:-4px;left:var(--w);width:6px;height:16px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #090E1B;transform:translateX(-50%)}.ix-gv{margin-top:6px;font-size:.85rem;color:var(--ix-mut)}.ix-gv b{font-size:1.4rem;color:var(--ix-ink)}
 .ix-hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--ix-line);font-size:.9rem}.ix-hrow:last-child{border:0}.ix-hrow span{display:flex;align-items:center;gap:8px}.ix-hrow .av{width:26px;height:26px;font-size:.65rem}
 .ix-bars{display:flex;flex-direction:column;gap:7px}.ix-brow{display:grid;grid-template-columns:1fr 78px 1fr;align-items:center;gap:8px;font-size:.82rem}.ix-brow>b{text-align:center}
 .ix-bl,.ix-br{height:16px;position:relative;display:flex;align-items:center}.ix-bl{justify-content:flex-end}.ix-bl i,.ix-br i{display:block;height:100%;width:var(--w);border-radius:4px;animation:ixgrow 1s var(--ease,ease) both .2s}
 .ix-bl i{background:var(--ix-bad)}.ix-br i{background:var(--ix-good)}.ix-bl em,.ix-br em{font-style:normal;font-size:.72rem;font-weight:800;margin:0 5px;color:var(--ix-mut)}.ix-bl em{order:-1}
 .bad-t{color:var(--ix-bad)}.good-t{color:var(--ix-good)}
-.ix-cond{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ix-cond>div{border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--ix-line)}
-.ix-cond .good{background:rgba(93,187,131,.08)}.ix-cond .bad{background:rgba(229,118,92,.08)}.ix-cond b{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ix-mut)}.ix-cond span{font-weight:700;font-size:.9rem}.ix-cond em{font-style:normal;font-weight:900;font-size:1.1rem}
+.ix-cond{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ix-cond>div{border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--ix-line)}
+.ix-cond .good{background:rgba(93,187,131,.08)}.ix-cond .bad{background:rgba(229,118,92,.08)}.ix-cond b{font-size:.66rem;color:var(--ix-mut)}.ix-cond span{font-weight:700;font-size:.9rem}.ix-cond em{font-style:normal;font-weight:900;font-size:1.1rem}
 .ix-cond .good em{color:var(--ix-good)}.ix-cond .bad em{color:var(--ix-bad)}
 .ix-donut{display:flex;gap:14px;align-items:center}.ix-donut svg{width:110px;height:110px;flex:none;transform:rotate(-90deg)}.ix-donut .bg{fill:none;stroke:rgba(255,255,255,.06);stroke-width:12}.ix-seg{fill:none;stroke-width:12}
 .ix-donut ul{list-style:none;margin:0;padding:0;font-size:.82rem;flex:1}.ix-donut li{display:flex;align-items:center;gap:6px;padding:2px 0}.ix-donut li i{width:9px;height:9px;border-radius:50%}.ix-donut li b{margin-left:auto}
 .ix-plays{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:700px){.ix-plays{grid-template-columns:1fr 1fr}}
-.ix-play{background:rgba(255,255,255,.03);border:1px solid var(--ix-line);border-radius:14px;padding:12px}.ix-play-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ix-play-h b{font-style:italic;text-transform:uppercase}
-.ix-chip{font-size:.62rem;font-weight:900;letter-spacing:.1em;padding:3px 7px;border-radius:6px;background:var(--ix-acc);color:#071510}
-.ix-mini-court{width:100%;max-width:260px;display:block;margin:0 auto}.ix-p{fill:none;stroke:#F4E04D;stroke-width:2.2}.ix-p.m{stroke:#fff;stroke-dasharray:5 5;opacity:.8}
-.ix-num circle{fill:#071510;stroke:#F4E04D;stroke-width:1.5}.ix-num text{fill:#F4E04D;font-size:11px;font-weight:900;text-anchor:middle}
+.ix-play{background:rgba(255,255,255,.03);border:1px solid var(--ix-line);border-radius:4px;padding:12px}.ix-play-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ix-play-h b{}
+.ix-chip{font-size:.62rem;font-weight:900;padding:3px 7px;border-radius:4px;background:var(--ix-acc);color:#090E1B}
+.ix-mini-court{width:100%;max-width:260px;display:block;margin:0 auto}.ix-p{fill:none;stroke:#E2F24A;stroke-width:2.2}.ix-p.m{stroke:#fff;stroke-dasharray:5 5;opacity:.8}
+.ix-num circle{fill:#090E1B;stroke:#E2F24A;stroke-width:1.5}.ix-num text{fill:#E2F24A;font-size:11px;font-weight:900;text-anchor:middle}
 .ix-play ol{margin:8px 0 0;padding-left:20px;font-size:.85rem}.ix-play li.m{color:var(--ix-mut)}
-.ix-duels{display:flex;flex-direction:column;gap:12px}.ix-dt{font-size:.85rem;font-weight:700;margin-bottom:5px}.ix-dbar{position:relative;height:10px;border-radius:10px;background:rgba(255,255,255,.07)}
-.ix-dbar i{position:absolute;top:0;bottom:0;width:var(--w);border-radius:10px;animation:ixgrow 1s var(--ease,ease) both .3s}.ix-dbar i.r{left:50%;background:var(--ix-good)}.ix-dbar i.l{right:50%;background:var(--ix-bad)}
-.ix-center{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.5)}.ix-dv{font-size:.68rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin-top:4px;color:var(--ix-mut)}.ix-dv.good{color:var(--ix-good)}.ix-dv.bad{color:var(--ix-bad)}
-.ix-tags{display:flex;flex-wrap:wrap;gap:6px}.ix-tags span{font-size:.8rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--ix-line)}.ix-tags b{color:var(--ix-acc);margin-left:4px}.ix-tags .bad{border-color:rgba(224,122,98,.5)}.ix-tags .bad b{color:var(--ix-bad)}.ix-tags .good{border-color:rgba(93,187,131,.5)}.ix-tags .good b{color:var(--ix-good)}
+.ix-duels{display:flex;flex-direction:column;gap:12px}.ix-dt{font-size:.85rem;font-weight:700;margin-bottom:5px}.ix-dbar{position:relative;height:10px;border-radius:4px;background:rgba(255,255,255,.07)}
+.ix-dbar i{position:absolute;top:0;bottom:0;width:var(--w);border-radius:4px;animation:ixgrow 1s var(--ease,ease) both .3s}.ix-dbar i.r{left:50%;background:var(--ix-good)}.ix-dbar i.l{right:50%;background:var(--ix-bad)}
+.ix-center{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.5)}.ix-dv{font-size:.68rem;font-weight:900;margin-top:4px;color:var(--ix-mut)}.ix-dv.good{color:var(--ix-good)}.ix-dv.bad{color:var(--ix-bad)}
+.ix-tags{display:flex;flex-wrap:wrap;gap:6px}.ix-tags span{font-size:.8rem;padding:5px 10px;border-radius:4px;background:rgba(255,255,255,.06);border:1px solid var(--ix-line)}.ix-tags b{color:var(--ix-acc);margin-left:4px}.ix-tags .bad{border-color:rgba(224,122,98,.5)}.ix-tags .bad b{color:var(--ix-bad)}.ix-tags .good{border-color:rgba(93,187,131,.5)}.ix-tags .good b{color:var(--ix-good)}
 .ix-keys{margin:0;padding-left:18px}.ix-keys li{margin:7px 0;line-height:1.45;animation:ixup .5s var(--ease,ease) both}
 .ix-rgrid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:640px){.ix-rgrid{grid-template-columns:1fr 1fr}}@media(min-width:960px){.ix-rgrid{grid-template-columns:repeat(3,1fr)}}
-.ix-rcard{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;background:linear-gradient(160deg,#133426,#0D241B);border:1px solid var(--ix-line);border-radius:18px;padding:14px;animation:ixup .6s var(--ease,ease) both;animation-delay:var(--d);transition:transform .2s,border-color .2s}
-.ix-rcard:hover{transform:translateY(-2px);border-color:rgba(210,174,94,.5)}.ix-rc-t{display:flex;justify-content:space-between;align-items:center;gap:8px}.ix-rc-t b{font-size:1.05rem;font-style:italic;text-transform:uppercase}
-.ix-hb{font-size:.66rem;font-weight:800;letter-spacing:.08em;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.08)}
+.ix-rcard{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;background:linear-gradient(160deg,#141D37,#0E1426);border:1px solid var(--ix-line);border-radius:6px;padding:14px;animation:ixup .6s var(--ease,ease) both;animation-delay:var(--d);transition:transform .2s,border-color .2s}
+.ix-rcard:hover{transform:translateY(-2px);border-color:rgba(184,69,42,.5)}.ix-rc-t{display:flex;justify-content:space-between;align-items:center;gap:8px}.ix-rc-t b{font-size:1.05rem;}
+.ix-hb{font-size:.66rem;font-weight:800;padding:3px 7px;border-radius:4px;background:rgba(255,255,255,.08)}
 .ix-rc-m{display:flex;gap:12px;align-items:center}.ix-rc-m p{margin:2px 0;font-size:.85rem}.ix-rc-m .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.ix-rc-m .d.good{background:var(--ix-good)}.ix-rc-m .d.bad{background:var(--ix-bad)}
 .ix-mring{flex:none;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1%),rgba(255,255,255,.08) 0);display:grid;place-items:center}
-.ix-mring span{width:46px;height:46px;border-radius:50%;background:#0D241B;display:grid;place-items:center;font-weight:900;font-size:1.05rem}
-.ix-rc-f{display:flex;justify-content:space-between;font-size:.68rem;font-weight:900;letter-spacing:.1em;color:var(--ix-mut)}.ix-rc-f span{color:var(--ix-acc);letter-spacing:0;font-size:.8rem}
+.ix-mring span{width:46px;height:46px;border-radius:50%;background:#0E1426;display:grid;place-items:center;font-weight:900;font-size:1.05rem}
+.ix-rc-f{display:flex;justify-content:space-between;font-size:.68rem;font-weight:900;color:var(--ix-mut)}.ix-rc-f span{color:var(--ix-acc);letter-spacing:0;font-size:.8rem}
 .ix-match{display:flex;flex-direction:column}.ix-mrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--ix-line)}.ix-mrow:last-child{border:0}
 .ix-mrow b{color:var(--ix-good)}.ix-mrow em{grid-column:1 / -1;font-style:normal;font-size:.78rem;color:var(--ix-mut)}
-.ix-locked{text-align:center;max-width:560px;margin:24px auto;padding:26px 20px;border:1px dashed rgba(255,255,255,.2);border-radius:20px}.ix-lock{font-size:2.4rem}.ix-locked p{color:var(--ix-mut);line-height:1.5}
+.ix-locked{text-align:center;max-width:560px;margin:24px auto;padding:26px 20px;border:1px dashed rgba(255,255,255,.2);border-radius:6px}.ix-lock{font-size:2.4rem}.ix-locked p{color:var(--ix-mut);line-height:1.5}
 .ix-foot{font-size:.75rem;color:var(--ix-mut);margin:20px 0 0;line-height:1.5}
-@media(max-width:640px){.ix-hero{grid-template-columns:auto 1fr;gap:14px}.ix-photo,.ix-scan{width:84px;height:84px;border-radius:18px}.ix-ringbox{grid-column:1 / -1;justify-self:center}.ix-big{font-size:1.7rem}}
+@media(max-width:640px){.ix-hero{grid-template-columns:auto 1fr;gap:14px}.ix-photo,.ix-scan{display:none;width:84px;height:84px;border-radius:6px}.ix-ringbox{grid-column:1 / -1;justify-self:center}.ix-big{font-size:1.7rem}}
 @media (prefers-reduced-motion: reduce){.ix-rep *{animation:none!important}}
 /* Encuesta */
-.ix-sv .q{margin-bottom:6px}.ix-tag{display:inline-block;font-weight:700;color:var(--ink);background:var(--surface2);border-radius:999px;padding:2px 10px;margin-right:6px}
+.ix-sv .q{margin-bottom:6px}.ix-tag{display:inline-block;font-weight:700;color:var(--ink);background:var(--surface2);border-radius:4px;padding:2px 10px;margin-right:6px}
 .ix-h4{margin:18px 0 8px;font-size:.92rem}.ix-h4 small{font-weight:500;color:var(--muted)}.ix-h4.good{color:var(--win)}.ix-h4.bad{color:var(--loss)}
 .ix-hint{font-size:.84rem;color:var(--muted);margin:4px 0 0}.ix-lab{display:block;font-weight:700;margin:14px 0 6px}.ix-lab small{font-weight:500;color:var(--muted)}
-.ix-in{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:1rem}
-.ix-opts{display:flex;flex-wrap:wrap;gap:8px}.ix-o{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 14px;font-weight:600;font-size:.92rem;transition:transform .12s,background .15s}
+.ix-in{width:100%;padding:12px 14px;border-radius:4px;border:1px solid var(--line);background:var(--surface);font-size:1rem}
+.ix-opts{display:flex;flex-wrap:wrap;gap:8px}.ix-o{border:1.5px solid var(--line);background:var(--surface);border-radius:4px;padding:9px 14px;font-weight:600;font-size:.92rem;transition:transform .12s,background .15s}
 .ix-o.sm{padding:6px 11px;font-size:.84rem}
 @media (max-width:820px){.redit input[name=riv]{grid-column:1 / -1 !important}}.ix-o:active{transform:scale(.96)}.ix-o.on{background:var(--green);border-color:var(--green);color:var(--onGreen)}
 /* Accesos */
-.ix-cta{display:flex;gap:14px;align-items:center;text-decoration:none;color:#EAF1EC;background:radial-gradient(120% 140% at 100% 0%,#1E4A38,#0B2018);border:1px solid rgba(210,174,94,.35);border-radius:18px;padding:16px 18px;position:relative;overflow:hidden}
-.ix-cta::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%);background-size:220% 100%;animation:ixshine 3.5s ease-in-out infinite}
+.ix-cta{display:flex;gap:14px;align-items:center;text-decoration:none;color:#EAECF1;background:var(--green,#14224A);border-radius:6px;padding:16px 18px;position:relative;overflow:hidden}
+
 @keyframes ixshine{from{background-position:120% 0}to{background-position:-120% 0}}
-.ix-cta-i{font-size:1.7rem}.ix-cta b{display:block;font-size:1.02rem}.ix-cta small{display:block;color:#A9BDB3;font-size:.85rem;line-height:1.35;margin-top:2px}.ix-cta-go{margin-left:auto;font-size:1.3rem;color:var(--brass,#D2AE5E)}
+.ix-cta-i{font-size:1.7rem}.ix-cta b{display:block;font-size:1.02rem}.ix-cta small{display:block;color:#A9AFBD;font-size:.85rem;line-height:1.35;margin-top:2px}.ix-cta-go{margin-left:auto;font-size:1.3rem;color:#fff}
 `; document.head.appendChild(st); }
 
 window.IXF={vIxPlayer,vIxClub,vIxScout,ixSteps,ixInit,ixClean,ixStepCard,ixBaseQs,ixQCount,ixTick,ixJornadaCta,ixPlayerCta,ixRivalAgg,ixEntries,ixSelf};

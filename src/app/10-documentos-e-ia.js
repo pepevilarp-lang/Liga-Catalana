@@ -17,7 +17,7 @@ function ensureDocsSub(){ if(docsKey===SEASON_PATH) return; docsKey=SEASON_PATH;
   docsSub=B.watchColl(SEASON_PATH+'/docs', m=>{ docs=m; softRender(); }); }
 function docGroups(){ const g={}; Object.entries(docs).forEach(([id,d])=>{ const k=d.group||id; (g[k] ||= []).push({id,...d}); }); Object.values(g).forEach(a=>a.sort((x,y)=>(y.version||1)-(x.version||1))); return g; }
 const fmtSize = b => b>1048576? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(b/1024))+' KB';
-const docIcon = d => /pdf/.test(d.mime)? '📄' : /sheet|excel|csv/.test(d.mime)||/\.(xlsx?|csv)$/i.test(d.name)? '📊' : /word/.test(d.mime)||/\.docx?$/i.test(d.name)? '📝' : /image/.test(d.mime)? '🖼️' : '📎';
+const docIcon = () => svgi('doc',20);   // el tipo ya se lee en el nombre del archivo
 function vDocs(){
   if(!canManage && !isManager) return `<div class="wrap"><div class="pagehead"><h1>Documentos</h1></div><div class="notice">Elige tu nombre en Yo para ver la documentación del equipo.</div></div>`;
   ensureDocsSub(); const groups=Object.values(docGroups()), js=[...new Set(S.fixtures.filter(f=>f.home===POLO||f.away===POLO).map(f=>f.j))].sort((a,b)=>a-b);

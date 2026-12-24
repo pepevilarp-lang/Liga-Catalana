@@ -64,17 +64,19 @@ function accHex(h) { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim())
 function accMix(hex, to, t) { const a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16);
   const c = [16, 8, 0].map(s => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t));
   return '#' + c.map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase(); }
-const ACC_BASE = { primary: '#0F3B2E', secondary: '#94722A' };   // los colores de styles.css
+const ACC_BASE = { primary: '#14224A', secondary: '#B8452A' };   // los colores de styles.css
+const ACC_OLD = { primary: '#0F3B2E', secondary: '#94722A' };    // los de antes del rediseño: si un club los tiene guardados, no los había personalizado
 function accBrand() { const o = (window.CLUB && CLUB.colors) || {}, d = ACC.admin.brand || {};
   const saved = accStore.json('lc-brand-' + ((window.CLUB && CLUB.id) || ''));
   const src = d.colors || saved || o;
-  return { primary: accHex(src.primary) || ACC_BASE.primary, secondary: accHex(src.secondary) || ACC_BASE.secondary }; }
+  const pick = k => { const h = accHex(src[k]); return !h || h === ACC_OLD[k] ? ACC_BASE[k] : h; };
+  return { primary: pick('primary'), secondary: pick('secondary') }; }
 function accApplyBrand() {
   const c = accBrand(); let el = document.getElementById('club-brand');
   if (c.primary === ACC_BASE.primary && c.secondary === ACC_BASE.secondary) { el && el.remove(); return; }
   if (!el) { el = document.createElement('style'); el.id = 'club-brand'; document.head.appendChild(el); }
-  const L = `--green:${c.primary};--green2:${accMix(c.primary, '#FFFFFF', .14)};--brass:${c.secondary};--brassLine:${accMix(c.secondary, '#FFFFFF', .3)};--gold:${accMix(c.secondary, '#FFFFFF', .5)}`;
-  const D = `--green:${accMix(c.primary, '#000000', .18)};--green2:${accMix(c.primary, '#FFFFFF', .3)};--brass:${accMix(c.secondary, '#FFFFFF', .3)};--brassLine:${accMix(c.secondary, '#FFFFFF', .15)};--gold:${accMix(c.secondary, '#FFFFFF', .5)}`;
+  const L = `--green:${c.primary};--green2:${accMix(c.primary, '#FFFFFF', .14)};--brass:${c.secondary}`;
+  const D = `--green:${accMix(c.primary, '#000000', .18)};--green2:${accMix(c.primary, '#FFFFFF', .3)};--brass:${accMix(c.secondary, '#FFFFFF', .3)}`;
   el.textContent = `:root{${L}}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${D}}}:root[data-theme="dark"]{${D}}`;
 }
 accApplyBrand();
