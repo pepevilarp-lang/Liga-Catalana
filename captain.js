@@ -169,7 +169,7 @@ function capDocsStrip() {
   ensureCapCss(); ensureDocsSub(); const g = Object.values(docGroups()).map(x => x[0]);
   const latest = k => g.filter(d => d.kind === k).sort((a, b) => (b.j || 0) - (a.j || 0) || (b.at || 0) - (a.at || 0))[0];
   return `<div class="cap-docs" aria-label="Documentos a mano">${CAP_DOCS.map(([k, l, alt]) => { const d = latest(k);
-    return `<div class="cpd"><span class="cpd-h"><span class="cpd-i">${d ? docIcon(d) : '📎'}</span><span class="cpd-t"><b>${l}</b><small>${d ? esc(d.name) + (d.j ? ', J' + d.j : '') : 'Sin subir'}</small></span></span>
+    return `<div class="cpd"><span class="cpd-h"><span class="cpd-i">${d ? docIcon(d) : svgi('doc',20)}</span><span class="cpd-t"><b>${l}</b><small>${d ? esc(d.name) + (d.j ? ', J' + d.j : '') : 'Sin subir'}</small></span></span>
       <span class="cpd-a">${d ? `<button class="btn sm ghost" data-cx="doc" data-id="${esc(d.id)}">Abrir</button>` : `<button class="btn sm ghost" data-cx="up" data-k="${k}">Subir</button>`}${alt && !d ? `<a class="textlink small" href="#${alt}">Ver en la app</a>` : ''}${k === 'plantilla' || k === 'calendario' ? `<button class="textlink small" data-cx="csv" data-k="${k}" title="Hoja de cálculo con los datos actuales de la app">Exportar</button>` : ''}</span></div>`; }).join('')}
     <a class="cpd cpd-all" href="#docs"><span class="cpd-t"><b>Todos los documentos ›</b><small>${g.length} ${g.length === 1 ? 'archivo' : 'archivos'}</small></span></a></div>`;
 }
@@ -210,7 +210,7 @@ document.addEventListener('change', e => {
 const CAP_CSS = `
 .cap-docs{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 18px;padding:2px 16px 6px;scroll-snap-type:x proximity;scrollbar-width:none}
 .cap-docs::-webkit-scrollbar{display:none}
-.cap-docs .cpd{flex:0 0 auto;width:208px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;text-decoration:none}
+.cap-docs .cpd{flex:0 0 auto;width:208px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:inherit;text-decoration:none}
 .cap-docs .cpd-h{display:flex;align-items:center;gap:8px;min-width:0}
 .cap-docs .cpd-i{font-size:1.05rem;width:22px;text-align:center;flex:none;opacity:.85}
 .cap-docs .cpd-t{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -218,9 +218,9 @@ const CAP_CSS = `
 .cap-docs .cpd-a{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .cap-docs .cpd-all{width:150px;justify-content:center;background:transparent}
 @media(min-width:900px){.cap-docs{flex-wrap:wrap;overflow:visible;margin:0 0 18px;padding:0}}
-.cap-sug{border:1px solid var(--brassLine);border-radius:16px;padding:16px;margin:0 0 22px;background:linear-gradient(180deg,rgba(201,168,90,.09),transparent 70%)}
+.cap-sug{border:1px solid var(--brassLine);border-radius:6px;padding:16px;margin:0 0 22px;background:var(--surface)}
 .cap-sug .cs-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cap-sug .cs-h b{font-size:1.05rem}
-.cap-sug .cs-tag{font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid var(--brassLine);color:var(--brass)}
+.cap-sug .cs-tag{font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:4px;border:1px solid var(--brassLine);color:var(--brass)}
 .cap-sug .cs-ctx{margin:6px 0 10px;color:var(--muted);font-size:.85rem}
 .cap-sug .cs-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .cap-sug .cs-list li{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start;padding-top:8px;border-top:1px solid var(--line)}

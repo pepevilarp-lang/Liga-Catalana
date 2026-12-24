@@ -239,7 +239,7 @@ function scoreboard(f, big=false){
     <div class="board-grid"><span></span>${RUBBERS.map(R=>`<span class="board-h">${R.type==='D'?'D':R.n}</span>`).join('')}<span class="board-h">Total</span>${rows}</div>
     <div class="board-foot"><span>${p.home? 'En casa, '+esc(CLUB.medium) : 'Fuera, en las pistas del '+esc(clubName(p.rival))}</span><span>${big?'':'Ver jornada'}</span></div></a>`;
 }
-function courtSVG(){ return `<svg class="court" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#E2C47C" stroke-opacity=".32" stroke-width="1"><rect x="60" y="30" width="280" height="240"/><rect x="85" y="30" width="230" height="240"/><path d="M85 95h230M85 205h230M200 95v110"/><path d="M60 150h280"/></g></svg>`; }
+function courtSVG(){ return `<svg class="court" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"><rect x="60" y="30" width="280" height="240"/><rect x="85" y="30" width="230" height="240"/><path d="M85 95h230M85 205h230M200 95v110"/><path d="M60 150h280"/></g></svg>`; }
 const titleLetters = t => [...t].map((c,i)=>c===' '?' ':`<span style="--i:${i}">${esc(c)}</span>`).join('');
 function lineChart(points,{h=180,invert=false,min=1,max=7,labels=true,unit=''}={}){
   const W=600,pad={l:28,r:12,t:12,b:24},n=NJ(); const x=j=>pad.l+(j-1)*(W-pad.l-pad.r)/Math.max(1,n-1); const y=v=>{const t=(v-min)/(max-min||1); return pad.t+(invert?t:1-t)*(h-pad.t-pad.b);};
@@ -259,8 +259,8 @@ function barsChart(items,h=170){
 function ring(v,label){ const C=2*Math.PI*46; return `<div class="ring"><svg width="110" height="110" viewBox="0 0 110 110"><circle class="bg" cx="55" cy="55" r="46"/><circle class="v" cx="55" cy="55" r="46" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-(v||0))}"/></svg><b>${v==null?'–':count(Math.round(v*100),'%')}</b><small>${esc(label)}</small></div>`; }
 function meter(l,s,v,txt,cls=''){ return `<div class="meter"><span>${l}<small>${s}</small></span><span class="bar"><i class="${cls}" data-w="${v==null?0:Math.round(Math.max(0,Math.min(1,v))*100)}"></i></span><b>${txt}</b></div>`; }
 function standingsTable(rows,compact=false){
-  return `<div class="tscroll"><table><thead><tr><th>Equipo</th><th>PJ</th>${compact?'':'<th>G</th><th>P</th><th>Partidos</th><th class="l">Forma</th>'}<th>Pts</th></tr></thead><tbody class="stagger">
-  ${rows.map(r=>`<tr class="${r.id===POLO?'us':''}"><td><span class="pos">${r.pos}</span>${esc(compact? team(r.id).short : team(r.id).name)}</td><td>${r.stale?'–':r.pj}</td>${compact?'':(r.stale? '<td>–</td><td>–</td><td>–</td><td class="l"></td>' : `<td>${r.g}</td><td>${r.p}</td><td>${r.rw}-${r.rl}</td><td class="l">${formStrip(r.form,4)}</td>`)}<td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tscroll"><table><thead><tr><th>Equipo</th>${compact?'':'<th>Pts</th>'}<th>PJ</th>${compact?'<th>Pts</th>':'<th>G</th><th>P</th><th>Partidos</th><th class="l">Forma</th>'}</tr></thead><tbody class="stagger">
+  ${rows.map(r=>`<tr class="${r.id===POLO?'us':''}"><td><span class="pos">${r.pos}</span>${esc(compact? team(r.id).short : team(r.id).name)}</td>${compact?'':`<td><b>${r.pts}</b></td>`}<td>${r.stale?'–':r.pj}</td>${compact?'':(r.stale? '<td>–</td><td>–</td><td>–</td><td class="l"></td>' : `<td>${r.g}</td><td>${r.p}</td><td>${r.rw}-${r.rl}</td><td class="l">${formStrip(r.form,4)}</td>`)}${compact?`<td><b>${r.pts}</b></td>`:''}</tr>`).join('')}</tbody></table></div>`;
 }
 
 /* Carteles de partido */

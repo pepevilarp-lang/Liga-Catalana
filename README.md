@@ -20,6 +20,7 @@ access.js        entrada por rol, cierre de sesión, invitaciones, solicitud de 
 report-doc.js    composición del PDF «Weekend Sports Report» (app y servidor)
 firestore.rules  reglas de seguridad de Firestore (se publican a mano, ver abajo)
 vercel.json  package.json  README.md
+fonts/      mona-sans.woff2 (tipografía)
 icons/      icon-192.png  icon-512.png  maskable-512.png  apple-touch-icon.png  badge-96.png
 img/        escudo.webp  escudo-sm.webp  ball.webp  court.jpg  felt.jpg  fuzz.webp  intro-*.jpg
 api/        funciones de Vercel:
@@ -35,6 +36,13 @@ api/        funciones de Vercel:
             _report.js _mail.js _ai.js _crest.js   (código compartido; no son direcciones públicas)
 docs/       MULTICLUB.md     auditoría y plan por fases para varios clubes
 ```
+
+## Diseño: «La pista» (diciembre de 2026)
+- **Idea**: la portada es una pista de tierra vista desde arriba (`src/app/03b-pista.js`): el rival a un lado de la red, el equipo al otro, y los jugadores en su sitio cuando se publica la convocatoria.
+- **Colores** (`:root` de `styles.css`): `--court` (tierra) y `--ball` (pelota) son de Lliga Catalana y no cambian. `--green` y `--brass` conservan el nombre antiguo, pero hoy son **el color principal y el de acento del club** (en el Polo, azul marino y arcilla) y los pone `accApplyBrand`. El amarillo `--ball` se reserva para dos cosas: «te toca» y «punto ganado».
+- **Tipografía**: Mona Sans, alojada en `fonts/` (licencia OFL), una sola familia: ancha en títulos (`font-stretch` 112-120 %), estrecha en marcadores (75 %).
+- **Formas**: esquinas de 4-6 px, sin degradados ni sombras, y una línea de 2 px sobre cada apartado. Las reglas del diseño están al final de `styles.css`, en «LA PISTA».
+- Al cambiar `styles.css` de forma importante, sube a la vez `--polo-css` (en `styles.css`) y `CSS_VERSION` (en `src/app/03-vistas.js`): si no coinciden, los administradores ven un aviso.
 
 ## Datos en Firestore
 - `meta/app`: temporada actual, equipos del club, gestores (`managers`, `managerEmails`), informe automático (`autoReport`) y avisos FCT (`fctAlerts`).

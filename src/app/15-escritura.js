@@ -65,7 +65,7 @@ document.addEventListener('click', async e=>{
   else if(a==='admin-tab' && el.dataset.v!=='docs-go'){ ui.adminTab=el.dataset.v; render(); }
   else if(a==='avail'){ if(!me) return; const k=jid(+el.dataset.j); const cur=avail[me]||{j:{}}; const next={j:{...(cur.j||{}),[k]:el.dataset.v},at:Date.now()};
     avail[me]=next; renderQuiet(); try{ navigator.vibrate?.(el.dataset.v==='yes'? [10,40,14] : 10); }catch(e){} if(!ui.instAfterAvail){ ui.instAfterAvail=true; window.maybeInstallSheet?.('avail'); } if(el.dataset.v==='yes'){ const b=el.getBoundingClientRect(); confetti(b.left+b.width/2,b.top,40); }
-    await safe(()=>B.set(SEASON_PATH+'/avail/'+me,next), el.dataset.v==='yes'?'Apuntado: juegas':'Anotado: no puedes'); }
+    await safe(()=>B.set(SEASON_PATH+'/avail/'+me,next), ({yes:'Anotado: puedes jugar',no:'Anotado: no puedes jugar'})[el.dataset.v]||'Anotado: por confirmar'); }
   else if(a==='pick'){ if(!me) return; const k=jid(+el.dataset.j), cur=picks[me]||{j:{}}; const next={j:{...(cur.j||{}),[k]:{p:+el.dataset.p,r:+el.dataset.r}},at:Date.now()}; picks[me]=next; renderQuiet(); await safe(()=>B.set(SEASON_PATH+'/picks/'+me,next),'Pronóstico guardado'); }
   else if(a==='survey-start'){ esOpen(+el.dataset.j, el.dataset.only==='1'); }   // pantalla completa (18-encuesta.js)
   else if(a==='survey-prev'){ ui.survey.step=Math.max(0,ui.survey.step-1); renderQuiet(); }

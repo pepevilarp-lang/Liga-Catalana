@@ -212,7 +212,7 @@ function vDisponibilidad(j){
   return `<div class="wrap"><div class="survey" style="padding-top:28px">
     <p class="qsec">Jornada ${j}, disponibilidad</p>
     <div class="avhead">${crest(p.rival,'')}<div><h1 class="q" style="margin:0">${esc(CLUB.teamShort)} contra ${esc(clubName(p.rival))}</h1><p class="muted" style="margin:4px 0 0">${esc(fdate(f,{weekday:'long',day:'numeric',month:'long'}))}, ${esc(f.time)} h. ${p.home?'En casa.':'Fuera, en las pistas del '+esc(clubName(p.rival))+'.'}</p></div></div>
-    <a class="avmap" href="${esc(sedeOf(f).url)}" target="_blank" rel="noopener"><span>📍</span><span><b>${esc(sedeOf(f).name)}</b><small>${esc(sedeTxt(sedeOf(f)))}</small></span><em>Cómo llegar</em></a>
+    <a class="avmap" href="${esc(sedeOf(f).url)}" target="_blank" rel="noopener"><span>${svgi('pin',22)}</span><span><b>${esc(sedeOf(f).name)}</b><small>${esc(sedeTxt(sedeOf(f)))}</small></span><em>Cómo llegar</em></a>
     <div class="notice" style="margin:16px 0">${locked? 'El plazo para responder terminó el '+esc(fmtDT(dl))+'. Si necesitas cambiar algo, habla con el capitán.' : 'Puedes cambiar tu respuesta hasta el <b>'+esc(fmtDT(dl))+'</b>.'}</div>
     <div class="avopts">${opt('yes','✓','Cuenta conmigo')}${opt('maybe','?','Lo confirmo antes del plazo')}${opt('no','✕','Esta vez no puedo')}</div>
     <label class="f" for="av-c">Comentario para el capitán (opcional, solo lo ven los capitanes)</label>

@@ -65,7 +65,7 @@ async function playIntro(){
     el.innerHTML=`<div class="i-simple"><img src="${ASSET.crest}" alt=""><span>${esc(teamLabel())}</span></div>`;
     waitReady().then(()=>{ render(); el.animate([{opacity:1},{opacity:1},{opacity:0}],{duration:reduce?900:1300,easing:'ease-in-out'}).finished.then(finish); }); return;
   }
-  // Pista verde en perspectiva, dibujada al momento (no espera a ninguna descarga)
+  // Pista de tierra en perspectiva, dibujada al momento (no espera a ninguna descarga)
   const W=innerWidth, H=innerHeight, cx=W/2, hz=H*.16, Hk=H*.86, Wk=Math.min(W*1.05, H*1.0), LEN=23.77, WID=10.97;
   const z=v=>1+2.2*(1-v), P=(u,v,h=0)=>{ const Z=z(v); return [cx+(u-.5)*Wk/Z, hz+Hk/Z - h*(Wk/WID)/Z]; };
   const pt=(u,v)=>P(u,v).map(n=>n.toFixed(1)).join(','), seg=(u1,v1,u2,v2,w)=>`<line x1="${P(u1,v1)[0]}" y1="${P(u1,v1)[1]}" x2="${P(u2,v2)[0]}" y2="${P(u2,v2)[1]}" stroke-width="${w}"/>`;
@@ -73,16 +73,16 @@ async function playIntro(){
   const lines=[seg(0,0,1,0,lw(0)),seg(0,1,1,1,lw(1)),seg(0,0,0,1,lw(.5)),seg(1,0,1,1,lw(.5)),seg(us,0,us,1,lw(.5)),seg(1-us,0,1-us,1,lw(.5)),seg(us,sv,1-us,sv,lw(sv)),seg(us,1-sv,1-us,1-sv,lw(1-sv)),seg(.5,sv,.5,1-sv,lw(.5)),seg(.5,0,.5,.012,lw(0)),seg(.5,1,.5,.988,lw(1))].join('');
   const [nlx,nly]=P(-.06,.5), [nrx]=P(1.06,.5), netH=1.0*(Wk/WID)/z(.5);
   const court=`<svg class="i-court" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <defs><linearGradient id="iSurf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7d4f"/><stop offset="1" stop-color="#3f9a60"/></linearGradient>
+    <defs><linearGradient id="iSurf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A33B22"/><stop offset="1" stop-color="#C2502E"/></linearGradient>
       <radialGradient id="iLight" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-    <polygon points="${pt(-.35,-.25)} ${pt(1.35,-.25)} ${pt(1.35,1.3)} ${pt(-.35,1.3)}" fill="#1d5a39"/>
+    <polygon points="${pt(-.35,-.25)} ${pt(1.35,-.25)} ${pt(1.35,1.3)} ${pt(-.35,1.3)}" fill="#8E311B"/>
     <polygon points="${pt(0,0)} ${pt(1,0)} ${pt(1,1)} ${pt(0,1)}" fill="url(#iSurf)"/>
-    <g stroke="#f4f7f2" stroke-linecap="square" opacity=".95">${lines}</g>
+    <g stroke="#F2F3F7" stroke-linecap="square" opacity=".95">${lines}</g>
     <rect x="0" y="0" width="${W}" height="${H}" fill="url(#iLight)"/>
     <rect class="i-net" x="${nlx}" y="${nly-netH}" width="${nrx-nlx}" height="${netH}" fill="url(#iNet)"/>
-    <pattern id="iNet" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0L6 6M6 0L0 6" stroke="rgba(20,30,25,.55)" stroke-width=".8"/></pattern>
-    <line x1="${nlx}" y1="${nly-netH}" x2="${nrx}" y2="${nly-netH}" stroke="#f4f7f2" stroke-width="${(netH*.09).toFixed(1)}"/>
-    <line x1="${nlx}" y1="${nly}" x2="${nlx}" y2="${nly-netH*1.05}" stroke="#123326" stroke-width="${(netH*.08).toFixed(1)}"/><line x1="${nrx}" y1="${nly}" x2="${nrx}" y2="${nly-netH*1.05}" stroke="#123326" stroke-width="${(netH*.08).toFixed(1)}"/>
+    <pattern id="iNet" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0L6 6M6 0L0 6" stroke="rgba(15,21,37,.55)" stroke-width=".8"/></pattern>
+    <line x1="${nlx}" y1="${nly-netH}" x2="${nrx}" y2="${nly-netH}" stroke="#F2F3F7" stroke-width="${(netH*.09).toFixed(1)}"/>
+    <line x1="${nlx}" y1="${nly}" x2="${nlx}" y2="${nly-netH*1.05}" stroke="#131C36" stroke-width="${(netH*.08).toFixed(1)}"/><line x1="${nrx}" y1="${nly}" x2="${nrx}" y2="${nly-netH*1.05}" stroke="#131C36" stroke-width="${(netH*.08).toFixed(1)}"/>
   </svg>`;
   el.innerHTML=`<div class="i-world">${court}<div class="i-shadow"></div></div><div class="i-vig"></div>`;
   el.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});

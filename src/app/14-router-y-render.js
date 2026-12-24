@@ -3,7 +3,7 @@ const route = () => (location.hash||'#inicio').slice(1)||'inicio';
 function render(){
   { const m=route().match(/^gestion-(prep|disp|conv|res|post)-(\d+)$/); if(m){ ui.adminTab='jornada'; ui.adminJ=+m[2]; ui.jTab=m[1]; ui.jTabSet=true; ui.jTabFor=+m[2]; history.replaceState(null,'','#admin'); } }
   if(me && ui.sLoaded===SEASON_PATH && !ui.teamAuto && !S.players.some(p=>p.id===me)){ const hit=rosterAll().find(p=>p.id===me), other=hit?.teams.find(t=>t!==teamId); if(other){ ui.teamAuto=true; setTimeout(()=>switchTeam(other),0); } }
-  ensureHomeCss(); updRoles(); if(authReady && authUser && !me && isManager && !adminSkip && ACC.flow?.role!=='jugador' && ACC.flow?.role!=='capitan'){ adminSkip=true; if(!route().startsWith('club')) history.replaceState(null,'','#club'); }
+  updRoles(); if(authReady && authUser && !me && isManager && !adminSkip && ACC.flow?.role!=='jugador' && ACC.flow?.role!=='capitan'){ adminSkip=true; if(!route().startsWith('club')) history.replaceState(null,'','#club'); }
   const accHtml = authReady && authUser ? accGate() : null;   // acceso por rol, invitaciones y solicitud de gestor (access.js)
   const app=$('#app'), gate=!authReady || !authUser || !!accHtml || (!me && !adminSkip);
   document.body.classList.toggle('gate', gate);
@@ -32,7 +32,7 @@ function render(){
     else if(r==='docs') html=vDocs(); else if(r.startsWith('doc-')) html=vDoc(r.slice(4));
     else if(r==='stats') html=vStats(); else if(r==='yo'||r==='votar') { html=vYo(); nav='yo'; } else if(r==='admin') html=vAdmin(); else html=vNotFound();
     if(ui.sLoaded!==SEASON_PATH && !/^(club|yo|mi-ficha|votar|docs|doc-)/.test(r)) html=vSkeleton();   // la temporada aún no ha llegado
-    html+=`<footer class="wrap">Datos oficiales: Federació Catalana de Tennis. App privada del ${esc(curTeam()?.short||'equipo')} (${esc(teamCat(curTeam()))}) del ${esc(CLUB.name)}.${S.updatedAt?' Actualizado el '+new Date(S.updatedAt).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':''}</footer>`; }
+    html+=`<footer class="wrap">App privada del ${esc(curTeam()?.short||'equipo')} (${esc(teamCat(curTeam()))}) del ${esc(CLUB.name)}. Datos oficiales de la Federació Catalana de Tennis.${S.updatedAt?' Actualizado el '+new Date(S.updatedAt).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':''}</footer>`; }
   if(authReady || !app.querySelector('.acc-boot')) app.innerHTML=`<div class="page">${html}</div>`;   // el indicador de arranque no se repinta (la animación no se reinicia)
   app.dataset.ok='1';
   document.querySelectorAll('[data-nav]').forEach(a=>{ if(a.dataset.nav===nav) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
@@ -44,14 +44,14 @@ function render(){
   const bs=$('.brand span'); if(bs) bs.innerHTML= gate? 'Lliga Catalana' : nav==='club'? `Gestión deportiva <small>${esc(CLUB.medium)}</small>` : `${esc(teamLabel())} <small>Lliga Catalana ${esc(String(viewSeason).replace(/^20(\d\d)-(\d\d)$/,'$1-$2'))}</small>`;
   let tw=$('.teamsw'); if(!tw){ tw=document.createElement('button'); tw.className='teamsw'; tw.type='button'; tw.setAttribute('aria-label','Cambiar de equipo'); tw.dataset.act='team-menu'; tw.textContent='▾'; $('.brand').after(tw); }
   const inClub = nav==='club'; tw.hidden = !(accMyTeams().length>1 || canClub());
-  tw.textContent = inClub? 'Ir a un equipo ▾' : '▾'; tw.style.cssText = inClub? 'width:auto;padding:0 10px;margin-left:10px;white-space:nowrap;font-size:.78rem;font-weight:600' : '';
+  tw.textContent = inClub? 'Ver equipo ▾' : '▾'; tw.style.cssText = inClub? 'width:auto;padding:0 10px;margin-left:10px;white-space:nowrap;font-size:.78rem;font-weight:600' : '';
   tw.setAttribute('aria-label', inClub? 'Ir a la app de un equipo' : 'Cambiar de equipo');
   let cl=$('.clublink'); if(!cl){ cl=document.createElement('a'); cl.className='clublink'; cl.href='#club'; cl.title='Gestión deportiva'; cl.setAttribute('aria-label','Gestión deportiva'); cl.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>'; $('.topicons').prepend(cl); }
   cl.classList.toggle('on',canClub()); if(nav==='club') cl.setAttribute('aria-current','page'); else cl.removeAttribute('aria-current');
   document.body.classList.toggle('clubmode', nav==='club');
   setNavMode(nav==='club'); if(authReady&&authUser&&!gate&&route()==='intro'&&!ui.onb){ history.replaceState(null,'','#inicio'); startOnb({force:true}); }
   if(authReady&&authUser){ checkCssVersion(); if(!gate) maybeTour(); if(!gate && !ui.onb && !ui.instTried && (me||canClub())){ ui.instTried=true; window.maybeInstallSheet?.('entrada'); } if(ui.onb?.stage==='perfil' && ui.onb.step===0 && !document.querySelector('.cropper.on')) drawOnb(); if(ui.onb?.stage==='apps') drawOnb(); if(ui.onb?.stage==='spot' && document.getElementById('spot')) setTimeout(()=>spotPlace(false),30); } document.body.classList.toggle('noplayer', !me);
-  const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', gate? '#0E1216' : (getComputedStyle(document.documentElement).getPropertyValue('--green').trim()||'#0F3B2E'));
+  const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', gate? '#B8452A' : (getComputedStyle(document.documentElement).getPropertyValue('--green').trim()||'#14224A'));
   document.title = gate? 'Lliga Catalana' : (nav==='club'? 'Gestión deportiva · '+CLUB.medium : teamLabel()+' · Lliga Catalana');
   const bi=$('.brand img'); if(bi && bi.getAttribute('src')!==ASSET.crestSm) bi.setAttribute('src',ASSET.crestSm);
   const mb=$('.mebtn'); if(mb) mb.innerHTML = me? avatar(player(me)) : (authUser? `<span class="av">${esc((authUser.email||'?')[0].toUpperCase())}</span>`:'');

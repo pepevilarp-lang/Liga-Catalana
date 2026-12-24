@@ -68,7 +68,7 @@ function captainReportForm(j){ const t=tie(j)||{}, r=t.captainReport||{}, more=C
 function aPost(j){
   const f=poloFix(j); if(!isPlayed(f)) return `<section class="sec"><div class="empty">El postpartido se activa al guardar los resultados: se abren la encuesta para los que jugaron y la votación del MVP.</div></section>`;
   const c=cronica(j), k=jid(j), m=mvpState(j), pub=S.published[k]||{}, voters=S.players.filter(p=>p.active!==false).length, agg=aggregate(k), parts=participants(j), r=(tie(j)||{}).captainReport||{};
-  const mvpSub = pub.mvp? '🏆 '+esc(pname(pub.mvp)) : mvpOpen(j)? `Votando: ${mvpVoteCount(k)} de ${voters} · cierra ${esc(fmtDT(new Date(+m.deadline)))}` : m? 'Cerrada, falta publicar' : 'Sin abrir';
+  const mvpSub = pub.mvp? esc(pname(pub.mvp)) : mvpOpen(j)? `Votando: ${mvpVoteCount(k)} de ${voters} · cierra ${esc(fmtDT(new Date(+m.deadline)))}` : m? 'Cerrada, falta publicar' : 'Sin abrir';
   const encSub = `${agg.n} de ${parts.length} respuestas${S.survey.closed?.[k]?' · cerrada':''}`;
   return `<section class="sec">${storyEditor(j)}</section><section class="sec"><div class="sec-h"><h2>Resumen de la jornada</h2></div><div class="panel"><p class="cronica" style="margin:0">${esc(c?.txt||'')}</p>
       <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="compose" data-kind="summary" data-j="${j}">Compartir por WhatsApp</button></div>${composer('summary',j,'Resumen de la jornada')}</div></section>
@@ -261,7 +261,7 @@ function aMvp(j){
 }
 function vMvp(j){
   const f=poloFix(j); if(!f) return vNotFound(); const k=jid(j), p=persp(f), pub=S.published[k], mine=myVotes[k], m=mvpState(j);
-  let h=`<div class="wrap"><div class="pagehead"><p class="qsec">🏆 Votación MVP</p><h1>Jornada ${j}</h1><p class="lede">${US} ${p.played? p.ps+'-'+p.rs : 'contra'} ${esc(clubName(p.rival))}, ${esc(fdate(f,{weekday:'long',day:'numeric',month:'long'}))}.</p></div>`;
+  let h=`<div class="wrap"><div class="pagehead"><p class="qsec">Votación del MVP</p><h1>Jornada ${j}</h1><p class="lede">${US} ${p.played? p.ps+'-'+p.rs : 'contra'} ${esc(clubName(p.rival))}, ${esc(fdate(f,{weekday:'long',day:'numeric',month:'long'}))}.</p></div>`;
   if(pub?.mvp) return h+`<section class="sec">${mvpCard(j)}</section><section class="sec">${mvpRanking(true)}</section></div>`;
   if(!m) return h+`<div class="empty">La votación se abre cuando se cargue el resultado de la eliminatoria.</div></div>`;
   if(mine) return h+`<section class="sec"><div class="panel done"><p class="q">Has votado a ${esc(pname(mine))} ✓</p><p class="muted">Tu voto es único y ya no se puede cambiar. El resultado se publicará al cerrar la votación${mvpOpen(j)?', el '+esc(fmtDT(new Date(m.deadline))):''}.</p></div></section></div>`;

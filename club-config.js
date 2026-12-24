@@ -30,7 +30,7 @@
     aliases: ['Polo, RC de', 'RC Polo', 'R.C. Polo', 'Real Club de Polo', 'Reial Club de Polo'],   // cómo aparece en actas y documentos
     town: 'Barcelona',
     venue: 'Real Club de Polo de Barcelona, Avinguda del Doctor Marañón 19-31, 08028 Barcelona',   // sede de los partidos en casa (enlace de Google Maps)
-    colors: { primary: '#0F3B2E', secondary: '#94722A' },   // colores de marca; se pueden cambiar desde Configuración (clubs/<id>)
+    colors: { primary: '#14224A', secondary: '#B8452A' },   // colores de marca; se pueden cambiar desde Configuración (clubs/<id>)
     crest: 'img/escudo.webp',
     crestSm: 'img/escudo-sm.webp',
     // Equipos del club. El primero conserva la ruta original de su temporada (seasons/2026-27); el resto: seasons/<temporada>-<equipo>
@@ -51,7 +51,7 @@ function forClub(id, d) {
   const name = String(d.name || 'Club').trim(), medium = String(d.shortName || d.medium || name).trim();
   const words = name.replace(/\b(club|de|del|la|les|el|i|tennis|tenis|esportiu|ct|c\.t\.)\b/gi, ' ').split(/[\s-]+/).filter(w => /^\p{L}/u.test(w));
   const abbr = (d.abbr || (words.length === 1 ? words[0].slice(0, 3) : words.map(w => w[0]).join('').slice(0, 3)) || 'CLB').toUpperCase();
-  const colors = { primary: (d.colors && d.colors.primary) || '#0F3B2E', secondary: (d.colors && d.colors.secondary) || '#94722A' };
+  const colors = { primary: (d.colors && d.colors.primary) || '#14224A', secondary: (d.colors && d.colors.secondary) || '#B8452A' };
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" fill="' + colors.primary + '"/><circle cx="48" cy="48" r="40" fill="none" stroke="' + colors.secondary + '" stroke-width="3"/><text x="48" y="58" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="' + (abbr.length > 2 ? 26 : 32) + '" fill="#fff">' + abbr.replace(/[<&]/g, '') + '</text></svg>';
   const initials = 'data:image/svg+xml;base64,' + (typeof btoa === 'function' ? btoa(svg) : Buffer.from(svg).toString('base64'));
   const short = String(d.shortName || d.short || (words.length ? words.join(' ') : medium)).trim();
